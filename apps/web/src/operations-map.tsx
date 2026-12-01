@@ -97,23 +97,30 @@ export function OperationsMap({
       const signature = items.map((i) => i.id).join(",");
       const fitToIncidents = () => {
         const container = node.current;
+        const currentMap = map.current;
         if (
           cancelled ||
-          !map.current ||
+          !currentMap ||
+          !container
+        )
+          return;
+        // Resize MapLibre even when there are no markers or the map is still
+        // waiting for its responsive container to reach a usable size.
+        currentMap.resize();
+        if (
           bounds.isEmpty() ||
-          signature === lastFit.current ||
-          !container ||
           container.clientWidth <= 120 ||
           container.clientHeight <= 120
         )
           return;
-        map.current.resize();
-        map.current.fitBounds(bounds, {
+        const fitSignature = `${signature}:${container.clientWidth}x${container.clientHeight}`;
+        if (fitSignature === lastFit.current) return;
+        currentMap.fitBounds(bounds, {
           padding: 55,
           maxZoom: 14,
           duration: 0,
         });
-        lastFit.current = signature;
+        lastFit.current = fitSignature;
       };
       fitToIncidents();
       if (node.current && typeof ResizeObserver !== "undefined") {

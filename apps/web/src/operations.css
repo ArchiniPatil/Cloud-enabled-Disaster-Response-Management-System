@@ -863,19 +863,28 @@ table small {
   font-size: 13px;
 }
 .map-column {
+  display: block;
+  width: 100%;
   min-width: 0;
 }
 .ops-map {
+  width: 100%;
+  min-width: 0;
   padding: 18px;
 }
 .map-stage {
   position: relative;
+  width: 100%;
+  min-width: 0;
   min-height: 315px;
   border-radius: 7px;
   overflow: hidden;
   background: var(--surface);
 }
 .ops-map .map {
+  display: block;
+  width: 100%;
+  min-width: 0;
   height: 315px;
   min-height: 315px;
   margin: 0;
@@ -1052,9 +1061,7 @@ table small {
     grid-template-columns: 1fr;
   }
   .map-column {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    display: block;
   }
   .selected-incident {
     grid-column: 1/-1;
