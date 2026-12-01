@@ -13,10 +13,17 @@ import { metrics } from "./metrics.js";
 import { locationsRouter } from "./locations.js";
 import { evidenceRouter } from "./evidence.js";
 import { incidentAccess } from "./policy.js";
+import { createReadinessCheck } from "./readiness.js";
+import { localRequestOnly } from "../../../packages/core/src/local-access.js";
 export const app = express();
 app.disable("x-powered-by");
 if (config.NODE_ENV === "production") app.set("trust proxy", 1);
 app.use(helmet());
+// Guard every fixture request, including existing cookies, reads and OPTIONS.
+app.use((req, res, next) => {
+  if (config.AUTH_MODE === "demo") return localRequestOnly(req, res, next);
+  next();
+});
 app.use((req, res, next) => {
   const origin = req.get("origin");
   if (origin && allowedOrigin(origin)) {
@@ -42,14 +49,17 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "32kb" }), cookieParser());
 app.get("/api/v1/health", (_req, res) => res.json({ status: "ok" }));
+const databaseReady = createReadinessCheck(
+  pool,
+  () => config.READINESS_TIMEOUT_MS,
+);
 app.get("/api/v1/health/ready", async (_req, res) => {
-  try {
-    await pool.query("SELECT 1 FROM schema_migrations LIMIT 1");
-    res.json({ status: "ready" });
-  } catch {
-    res.status(503).json({ status: "unavailable" });
-  }
+  const ready = await databaseReady();
+  res
+    .status(ready ? 200 : 503)
+    .json({ status: ready ? "ready" : "unavailable" });
 });
+
 app.use(
   "/api/v1/auth",
   rateLimit({

@@ -27,7 +27,25 @@ if ($liveAppId -ne $outputs.AmplifyAppId -or $liveUrl -ne $outputs.ApplicationUr
 npm run build
 if ($LASTEXITCODE -ne 0) { throw 'Build failed; nothing was uploaded.' }
 New-Item -ItemType Directory -Force .local | Out-Null
-Compress-Archive -Path apps/web/dist/* -DestinationPath .local/frontend.zip -Force
+$archive = Join-Path $PWD '.local/frontend.zip'
+if (Test-Path $archive) { Remove-Item $archive -Force }
+# Windows ZIP tools may store path separators as backslashes. Amplify also
+# expects index.html at the exact archive root, without a leading ./ prefix.
+# Name the built root entries explicitly so the ZIP contains index.html and
+# assets/... using forward slashes.
+& tar.exe -a -c -f $archive -C apps/web/dist index.html assets
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the frontend ZIP with tar.exe.' }
+$entries = @(& tar.exe -t -f $archive)
+if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the frontend ZIP.' }
+if ($entries -notcontains 'index.html') {
+    throw 'Frontend ZIP must contain index.html at its root.'
+}
+if (-not ($entries | Where-Object { $_ -match '^assets/[^/]+$' })) {
+    throw 'Frontend ZIP is missing root-level assets/ entries.'
+}
+if ($entries | Where-Object { $_ -match '\\|^\./' }) {
+    throw 'Frontend ZIP contains non-root-relative paths; refusing to publish.'
+}
 # The upload URL is a temporary credential: keep it only in memory.
 $upload = Invoke-AwsJson -Arguments @('amplify', 'create-deployment', '--app-id', $outputs.AmplifyAppId, '--branch-name', 'dev')
 try {

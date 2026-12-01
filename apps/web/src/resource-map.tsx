@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type * as MapLibre from "maplibre-gl";
 import { useData } from "./hooks";
 import { api, label } from "./api";
+import { loadMapLibre } from "./maplibre";
 export function ResourceMap() {
   const { data, error, reload } = useData("/resource-locations");
   const node = useRef<HTMLDivElement>(null),
@@ -13,7 +14,7 @@ export function ResourceMap() {
       cancelled = false;
     void api("/locations/map/style")
       .then(async (style) => {
-        const lib = await import("maplibre-gl");
+        const lib = await loadMapLibre();
         if (cancelled || !node.current) return;
         map = new lib.Map({
           container: node.current,

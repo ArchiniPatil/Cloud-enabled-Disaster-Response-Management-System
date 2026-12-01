@@ -6,13 +6,13 @@
 
 This repository contains a working local workflow and AWS deployment definitions. **No AWS resources have been deployed.** Local demo identities are explicitly labeled and disabled in production. This is an academic coordination project, not a validated emergency-dispatch system. A submitted report does not guarantee acceptance by emergency services.
 
-**Normal authentication uses Amazon Cognito.** Citizens register and verify their email; administrators provision operational accounts; MFA, recovery and persistent sessions use the real identity provider. Sample identities are an explicit test-only option and never available in a Cognito deployment.
+**Normal authentication uses Amazon Cognito.** Citizens register and verify their email; administrators provision operational accounts; MFA, recovery and persistent sessions use the real identity provider. Medical and Fire fixture identities are an explicit test-only option and never available in a Cognito deployment.
 
-**AWS deployment scope authorized on 25 October 2026:** a 24-hour window with a $30 credit allowance, $0 cash spend, no paid-plan upgrade and no domain purchase. AWS access and the budget email are configured; an explicit AWS Organizations policy deny currently blocks CloudFormation. No resources have been provisioned yet.
+**Current local repair:** [2026.11.17-local-repair](docs/LOCAL_REPAIR.md), based on preserved RC2 with migrations 001–008, bounded Mumbai/Pune exercises and an additive database repair. RC1/RC2 archives remain available and unchanged. Public distribution carries no deployment authorization. Current account permissions, prices and live integrations require a separate review.
 
 ## AWS setup
 
-Follow [the deployment guide](docs/ACADEMIC_DEMO.md) for the default-AWS-hostname stack, first administrator, operational invitations, frontend publication and cleanup. `npm run aws:preflight` performs read-only identity checks; `npm run cloud:plan` synthesizes the actual resource plan. The reviewed approval is recorded in `config/academic-deployment.json`; do not expand its scope or upgrade the account plan.
+Follow [the deployment guide](docs/ACADEMIC_DEMO.md) for the default-AWS-hostname stack, first administrator, operational invitations, frontend publication and cleanup. `npm run aws:preflight` performs read-only identity checks; `npm run cloud:plan` synthesizes the actual resource plan. The public release disables deployment approval in `config/academic-deployment.json`; obtain a separately reviewed account-specific plan before enabling provisioning. Never upgrade the account plan automatically.
 
 ## Run locally with real accounts
 
@@ -81,7 +81,7 @@ bash scripts/deploy.sh preview
 bash scripts/deploy.sh deploy
 ```
 
-The deploy script requires approved HTTPS domain configuration, an existing ACM certificate, a budget email, and an explicit approval variable. Preview does not deploy. CDK bootstrap, DNS changes, account registrations, and SMS enabling also require appropriate authorization. AWS identity is now verified; deployment is blocked by an explicit AWS Organizations policy deny on CloudFormation. See `docs/ACADEMIC_DEMO.md` for the current status.
+The deploy script requires approved HTTPS domain configuration, an existing ACM certificate, a budget email, and an explicit approval variable. Preview does not deploy. CDK bootstrap, DNS changes, account registrations, and SMS enabling also require appropriate authorization. AWS identity and effective organization/IAM permissions are not verified for this release. See `docs/ACADEMIC_DEMO.md` for the current status.
 
 ## Layout
 

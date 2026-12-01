@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import {
   CognitoIdentityProviderClient,
@@ -10,8 +10,10 @@ import {
 import { pool, transaction, audit } from "./db.js";
 import { requireRole, permission, fail, page } from "./http.js";
 import { teamAccess, incidentAccess, scopeSQL, scopeParams } from "./policy.js";
+import { notifyControl } from "./incidents.js";
+import { terminalIncidents } from "../../../packages/core/src/domain.js";
 import { config } from "./config.js";
-import { management } from "./management.js";
+import { management, resourceLocationUpdate } from "./management.js";
 export const operations = Router();
 operations.get("/resource-locations", async (req, res) => {
   res.json({
@@ -121,6 +123,20 @@ operations.post(
           "UPDATE location_sessions SET active=false,stopped_at=now() WHERE team_id=$1 AND active",
           [t.id],
         );
+      if (b.availability !== "AVAILABLE") {
+        const active = (
+          await db.query(
+            "SELECT id,incident_id FROM incident_assignments WHERE team_id=$1 AND status NOT IN('COMPLETED','DECLINED','CANCELLED')",
+            [t.id],
+          )
+        ).rows;
+        for (const a of active)
+          await notifyControl(
+            db,
+            a.incident_id,
+            `unavailable-${a.id}-${b.availability}`,
+          );
+      }
       await audit(db, req.user.id, "TEAM_AVAILABILITY", "team", t.id, b);
     });
     res.json({ ok: true });
@@ -133,7 +149,22 @@ operations.post(
     const { incidentId } = z.object({ incidentId: uuid }).parse(req.body);
     await transaction(async (db) => {
       await teamAccess(db, req.user, uuid.parse(req.params.id));
-      await incidentAccess(db, req.user, incidentId, true);
+      const i = await incidentAccess(db, req.user, incidentId, true);
+      if (terminalIncidents.includes(i.status))
+        fail(
+          409,
+          "CLOSED_INCIDENT",
+          "Closed incidents cannot request assistance",
+        );
+      if (
+        !(
+          await db.query(
+            "SELECT 1 FROM incident_assignments WHERE incident_id=$1 AND team_id=$2 AND status NOT IN('COMPLETED','DECLINED','CANCELLED')",
+            [incidentId, req.params.id],
+          )
+        ).rowCount
+      )
+        fail(404, "NOT_FOUND", "Active team assignment not found");
       await db.query(
         "INSERT INTO escalation_executions(incident_id,stage,due_at,force_review) SELECT $1,coalesce(max(stage)+1,0),now(),true FROM escalation_executions WHERE incident_id=$1",
         [incidentId],
@@ -292,7 +323,7 @@ operations.get(
     res.json({
       items: (
         await pool.query(
-          `SELECT r.*,coalesce((SELECT sum(a.quantity) FROM resource_allocations a WHERE a.resource_id=r.id AND a.released_at IS NULL),0)::int allocated FROM resources r WHERE $1='ADMIN' OR ($1='AUTHORITY' AND r.department_id=$2 AND r.jurisdiction_id=$4) OR ($1='RESCUER' AND EXISTS(SELECT 1 FROM team_memberships WHERE team_id=r.team_id AND user_id=$3)) ORDER BY name LIMIT 100`,
+          `SELECT r.*,(SELECT coalesce(sum(a.quantity),0)::int FROM resource_allocations a WHERE a.resource_id=r.id AND a.status='DISPATCHED') occupied,coalesce((SELECT sum(a.quantity) FROM resource_allocations a WHERE a.resource_id=r.id AND a.released_at IS NULL),0)::int allocated FROM resources r WHERE $1='ADMIN' OR ($1='AUTHORITY' AND r.department_id=$2 AND r.jurisdiction_id=$4) OR ($1='RESCUER' AND EXISTS(SELECT 1 FROM team_memberships WHERE team_id=r.team_id AND user_id=$3)) ORDER BY name LIMIT 100`,
           [
             req.user.role,
             req.user.department_id,
@@ -352,8 +383,8 @@ operations.post(
           fail(409, "CAPACITY", "Insufficient available resources");
         const a = (
           await db.query(
-            "INSERT INTO resource_allocations(resource_id,incident_id,quantity) VALUES($1,$2,$3) RETURNING id",
-            [r.id, b.incidentId, b.quantity],
+            "INSERT INTO resource_allocations(resource_id,incident_id,quantity,created_by) VALUES($1,$2,$3,$4) RETURNING id",
+            [r.id, b.incidentId, b.quantity, req.user.id],
           )
         ).rows[0];
         await audit(db, req.user.id, "RESOURCE_ALLOCATED", "resource", r.id, {
@@ -385,8 +416,9 @@ operations.post(
       )
         fail(404, "NOT_FOUND", "Allocation not found");
       await incidentAccess(db, req.user, a.incident_id);
+      if (a.released_at) return;
       await db.query(
-        "UPDATE resource_allocations SET released_at=coalesce(released_at,now()) WHERE id=$1",
+        "UPDATE resource_allocations SET released_at=now(),status='RELEASED',updated_at=now() WHERE id=$1",
         [a.id],
       );
       await audit(
@@ -415,28 +447,155 @@ operations.get(
 );
 operations.get(
   "/incidents/:id/resource-allocations",
-  requireRole("AUTHORITY", "ADMIN"),
+  requireRole("AUTHORITY", "ADMIN", "RESCUER"),
   async (req, res) =>
     res.json(
       await transaction(async (db) => {
         const i = await incidentAccess(db, req.user, uuid.parse(req.params.id));
+        const items = (
+          await db.query(
+            `SELECT a.id,a.resource_id,r.name,r.type,a.quantity,a.created_at,a.released_at,a.status,a.usage_note,a.created_by,
+ EXISTS(SELECT 1 FROM incident_assignments ia WHERE ia.incident_id=a.incident_id AND ia.team_id=r.team_id AND ia.status IN('DISPATCHED','EN_ROUTE','ARRIVED','IN_PROGRESS')) team_dispatched
+ FROM resource_allocations a JOIN resources r ON r.id=a.resource_id WHERE a.incident_id=$1 AND ($2='ADMIN' OR ($2='AUTHORITY' AND r.department_id=$3 AND r.jurisdiction_id=$4) OR ($2='RESCUER' AND EXISTS(SELECT 1 FROM team_memberships m WHERE m.team_id=r.team_id AND m.user_id=$5))) ORDER BY a.created_at DESC LIMIT 100`,
+            [
+              i.id,
+              req.user.role,
+              req.user.department_id,
+              req.user.jurisdiction_id,
+              req.user.id,
+            ],
+          )
+        ).rows;
+        const dispatcher =
+          req.user.role === "ADMIN" ||
+          (req.user.role === "AUTHORITY" &&
+            req.user.permissions.includes("DISPATCH"));
         return {
-          items: (
-            await db.query(
-              "SELECT a.id,a.resource_id,r.name,a.quantity,a.created_at,a.released_at FROM resource_allocations a JOIN resources r ON r.id=a.resource_id WHERE a.incident_id=$1 AND ($2='ADMIN' OR (r.department_id=$3 AND r.jurisdiction_id=$4)) ORDER BY a.created_at DESC LIMIT 100",
-              [
-                i.id,
-                req.user.role,
-                req.user.department_id,
-                req.user.jurisdiction_id,
-              ],
-            )
-          ).rows,
+          items: items.map((a) => ({
+            ...a,
+            team_dispatched: undefined,
+            can_release: dispatcher && !a.released_at,
+            allowed_actions:
+              !terminalIncidents.includes(i.status) &&
+              !a.released_at &&
+              (dispatcher || (req.user.role === "RESCUER" && a.team_dispatched))
+                ? a.status === "RESERVED"
+                  ? ["DISPATCHED"]
+                  : a.status === "DISPATCHED" && a.type !== "SHELTER_CAPACITY"
+                    ? ["CONSUMED"]
+                    : []
+                : [],
+          })),
         };
       }),
     ),
 );
 
+operations.patch(
+  "/resources/:id/location",
+  requireRole("AUTHORITY", "ADMIN"),
+  resourceLocationUpdate,
+);
+operations.post(
+  "/resources",
+  requireRole("AUTHORITY", "ADMIN"),
+  createResource,
+);
+operations.patch(
+  "/resources/:id",
+  requireRole("AUTHORITY", "ADMIN"),
+  updateResource,
+);
+operations.post(
+  "/resources/allocations/:id/status",
+  requireRole("AUTHORITY", "ADMIN", "RESCUER"),
+  async (req, res) => {
+    const b = z
+      .object({
+        status: z.enum(["DISPATCHED", "CONSUMED"]),
+        note: z.string().trim().min(5).max(1000),
+      })
+      .strict()
+      .parse(req.body);
+    await transaction(async (db) => {
+      const ref = (
+        await db.query("SELECT * FROM resource_allocations WHERE id=$1", [
+          uuid.parse(req.params.id),
+        ])
+      ).rows[0];
+      if (!ref) fail(404, "NOT_FOUND", "Allocation not found");
+      const i = await incidentAccess(db, req.user, ref.incident_id, true);
+      const r = (
+        await db.query("SELECT * FROM resources WHERE id=$1 FOR UPDATE", [
+          ref.resource_id,
+        ])
+      ).rows[0];
+      if (req.user.role === "RESCUER") {
+        if (!r.team_id) fail(404, "NOT_FOUND", "Team resource not found");
+        await teamAccess(db, req.user, r.team_id);
+        if (
+          !(
+            await db.query(
+              "SELECT 1 FROM incident_assignments WHERE incident_id=$1 AND team_id=$2 AND status IN('DISPATCHED','EN_ROUTE','ARRIVED','IN_PROGRESS')",
+              [i.id, r.team_id],
+            )
+          ).rowCount
+        )
+          fail(403, "FORBIDDEN", "Active dispatched team assignment required");
+      } else {
+        permission(req, "DISPATCH");
+        if (
+          req.user.role !== "ADMIN" &&
+          (r.department_id !== req.user.department_id ||
+            r.jurisdiction_id !== req.user.jurisdiction_id)
+        )
+          fail(404, "NOT_FOUND", "Allocation not found");
+      }
+      const a = (
+        await db.query(
+          "SELECT * FROM resource_allocations WHERE id=$1 FOR UPDATE",
+          [ref.id],
+        )
+      ).rows[0];
+      if (a.status === b.status) return;
+      if (
+        terminalIncidents.includes(i.status) ||
+        a.released_at ||
+        (b.status === "DISPATCHED"
+          ? a.status !== "RESERVED"
+          : a.status !== "DISPATCHED")
+      )
+        fail(
+          409,
+          "INVALID_TRANSITION",
+          "Allocation cannot make this transition",
+        );
+      if (b.status === "CONSUMED" && r.type === "SHELTER_CAPACITY")
+        fail(
+          409,
+          "SHELTER_CAPACITY",
+          "Release shelter occupancy instead of consuming capacity",
+        );
+      await db.query(
+        "UPDATE resource_allocations SET status=$2,usage_note=$3,updated_at=now(),released_at=CASE WHEN $2='CONSUMED' THEN now() ELSE NULL END WHERE id=$1",
+        [a.id, b.status, b.note],
+      );
+      if (b.status === "CONSUMED")
+        await db.query(
+          "UPDATE resources SET quantity=quantity-$2 WHERE id=$1",
+          [r.id, a.quantity],
+        );
+      await audit(db, req.user.id, "RESOURCE_USAGE", "resource", r.id, {
+        allocationId: a.id,
+        incidentId: i.id,
+        status: b.status,
+        quantity: a.quantity,
+        note: b.note,
+      });
+    });
+    res.json({ ok: true });
+  },
+);
 operations.use("/admin", requireRole("ADMIN"));
 operations.use("/admin", management);
 operations.get("/admin/users", async (req, res) => {
@@ -730,6 +889,9 @@ operations.get("/admin/policies", async (_req, res) =>
 operations.put("/admin/policies/:id", async (req, res) => {
   const b = z
     .object({
+      offerTimeoutSeconds: z.number().int().min(10).max(86400).optional(),
+      dispatchTimeoutSeconds: z.number().int().min(10).max(86400).optional(),
+      progressTimeoutSeconds: z.number().int().min(10).max(86400).optional(),
       radii: z.array(z.number().int().min(100).max(100000)).min(1).max(6),
       delays: z.array(z.number().int().min(0).max(86400)).min(1).max(6),
     })
@@ -744,10 +906,18 @@ operations.put("/admin/policies/:id", async (req, res) => {
     .parse(req.body);
   await transaction(async (db) => {
     const id = uuid.parse(req.params.id);
-    await db.query(
-      "UPDATE escalation_policies SET radii_m=$2,delays_seconds=$3 WHERE id=$1",
-      [id, b.radii, b.delays],
+    const updated = await db.query(
+      "UPDATE escalation_policies SET radii_m=$2,delays_seconds=$3,offer_timeout_seconds=coalesce($4,offer_timeout_seconds),dispatch_timeout_seconds=coalesce($5,dispatch_timeout_seconds),progress_timeout_seconds=coalesce($6,progress_timeout_seconds) WHERE id=$1 RETURNING id",
+      [
+        id,
+        b.radii,
+        b.delays,
+        b.offerTimeoutSeconds ?? null,
+        b.dispatchTimeoutSeconds ?? null,
+        b.progressTimeoutSeconds ?? null,
+      ],
     );
+    if (!updated.rowCount) fail(404, "NOT_FOUND", "Policy not found");
     await audit(db, req.user.id, "POLICY_CONFIGURED", "policy", id);
   });
   res.json({ ok: true });
@@ -810,7 +980,9 @@ operations.get("/admin/health", async (_req, res) =>
       ).rows[0]?.last_seen ?? "No heartbeat recorded",
   }),
 );
-operations.post("/admin/resources", async (req, res) => {
+operations.post("/admin/resources", createResource);
+async function createResource(req: Request, res: Response) {
+  permission(req, "DISPATCH");
   const b = z
     .object({
       name: z.string().min(2).max(100),
@@ -824,6 +996,16 @@ operations.post("/admin/resources", async (req, res) => {
     .parse(req.body);
   res.status(201).json(
     await transaction(async (db) => {
+      if (
+        req.user.role !== "ADMIN" &&
+        (b.departmentId !== req.user.department_id ||
+          b.jurisdictionId !== req.user.jurisdiction_id)
+      )
+        fail(
+          403,
+          "FORBIDDEN",
+          "Resource must be within your department and jurisdiction",
+        );
       if (
         b.teamId &&
         !(
@@ -855,8 +1037,10 @@ operations.post("/admin/resources", async (req, res) => {
       return r;
     }),
   );
-});
-operations.patch("/admin/resources/:id", async (req, res) => {
+}
+operations.patch("/admin/resources/:id", updateResource);
+async function updateResource(req: Request, res: Response) {
+  permission(req, "DISPATCH");
   const b = z
     .object({
       status: z.enum(["AVAILABLE", "MAINTENANCE", "UNAVAILABLE"]),
@@ -866,7 +1050,16 @@ operations.patch("/admin/resources/:id", async (req, res) => {
     .parse(req.body);
   await transaction(async (db) => {
     const id = uuid.parse(req.params.id);
-    await db.query("SELECT id FROM resources WHERE id=$1 FOR UPDATE", [id]);
+    const resource = (
+      await db.query("SELECT * FROM resources WHERE id=$1 FOR UPDATE", [id])
+    ).rows[0];
+    if (
+      !resource ||
+      (req.user.role !== "ADMIN" &&
+        (resource.department_id !== req.user.department_id ||
+          resource.jurisdiction_id !== req.user.jurisdiction_id))
+    )
+      fail(404, "NOT_FOUND", "Resource not found");
     const n = Number(
       (
         await db.query(
@@ -889,7 +1082,7 @@ operations.patch("/admin/resources/:id", async (req, res) => {
     await audit(db, req.user.id, "RESOURCE_UPDATED", "resource", id, b);
   });
   res.json({ ok: true });
-});
+}
 operations.post("/admin/jurisdictions", async (req, res) => {
   const b = z
     .object({

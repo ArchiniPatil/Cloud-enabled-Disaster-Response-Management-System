@@ -23,11 +23,16 @@ export const transitions: Record<Status, readonly Status[]> = {
     "CANCELLED",
     "UNABLE_TO_RESPOND",
   ],
-  NEEDS_VERIFICATION: ["ACKNOWLEDGED", "DUPLICATE", "CANCELLED"],
-  ACKNOWLEDGED: ["DISPATCHED", "CANCELLED", "UNABLE_TO_RESPOND"],
+  NEEDS_VERIFICATION: [
+    "ACKNOWLEDGED",
+    "DUPLICATE",
+    "CANCELLED",
+    "UNABLE_TO_RESPOND",
+  ],
+  ACKNOWLEDGED: ["DISPATCHED", "DUPLICATE", "CANCELLED", "UNABLE_TO_RESPOND"],
   DISPATCHED: ["TEAM_EN_ROUTE", "CANCELLED", "UNABLE_TO_RESPOND"],
   TEAM_EN_ROUTE: ["TEAM_ON_SCENE", "CANCELLED", "UNABLE_TO_RESPOND"],
-  TEAM_ON_SCENE: ["RESOLVED", "UNABLE_TO_RESPOND"],
+  TEAM_ON_SCENE: ["RESOLVED", "CANCELLED", "UNABLE_TO_RESPOND"],
   RESOLVED: ["REOPENED"],
   DUPLICATE: ["REOPENED"],
   CANCELLED: ["REOPENED"],
@@ -44,8 +49,8 @@ export const assignmentTransitions: Record<string, readonly string[]> = {
   ACCEPTED: ["DISPATCHED", "CANCELLED"],
   DISPATCHED: ["EN_ROUTE", "CANCELLED"],
   EN_ROUTE: ["ARRIVED", "CANCELLED"],
-  ARRIVED: ["IN_PROGRESS"],
-  IN_PROGRESS: ["COMPLETED"],
+  ARRIVED: ["IN_PROGRESS", "CANCELLED"],
+  IN_PROGRESS: ["COMPLETED", "CANCELLED"],
   DECLINED: [],
   CANCELLED: [],
   COMPLETED: [],
@@ -99,10 +104,31 @@ export function locationState(
   now = Date.now(),
 ) {
   const age = now - new Date(observed).getTime();
-  return age < 0 || age > 90_000 || accuracy > 200 ? "STALE" : "LIVE";
+  return !Number.isFinite(age) ||
+    !Number.isFinite(accuracy) ||
+    accuracy < 0 ||
+    age < 0 ||
+    age > 90_000 ||
+    accuracy > 200
+    ? "STALE"
+    : "LIVE";
 }
 export function etaLabel(seconds?: number | null) {
   return seconds != null && Number.isFinite(seconds) && seconds >= 0
     ? `Estimated ${Math.ceil(seconds / 60)} min`
     : "ETA unavailable";
+}
+
+// Team membership/scope is checked separately by the backend.
+export function assignmentActions(
+  status: string,
+  role: string,
+  dispatchPermission: boolean,
+) {
+  const candidates = assignmentTransitions[status] ?? [];
+  return candidates.filter((to) =>
+    role === "RESCUER"
+      ? to !== "DISPATCHED"
+      : dispatchPermission && ["DISPATCHED", "CANCELLED"].includes(to),
+  );
 }

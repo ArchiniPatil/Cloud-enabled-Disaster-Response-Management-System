@@ -1,5 +1,10 @@
 import pg from "pg";
 import {
+  secretArn,
+  strongSecret,
+  validateDatabaseSecret,
+} from "../apps/api/src/config-validation.js";
+import {
   GetSecretValueCommand,
   SecretsManagerClient,
 } from "@aws-sdk/client-secrets-manager";
@@ -7,20 +12,39 @@ import { migrate } from "./migrations.js";
 import { transaction } from "../apps/api/src/db.js";
 import { config } from "../apps/api/src/config.js";
 export async function prepareDatabase() {
-  await migrate();
-  if (!process.env.APP_DB_SECRET_ARN)
-    throw new Error("APP_DB_SECRET_ARN is required");
-  const result = await new SecretsManagerClient({
-    region: config.AWS_REGION,
-  }).send(
-    new GetSecretValueCommand({ SecretId: process.env.APP_DB_SECRET_ARN }),
-  );
-  const credentials = JSON.parse(result.SecretString!);
+  const arn = process.env.APP_DB_SECRET_ARN;
   if (
-    credentials.username !== "response_app" ||
-    typeof credentials.password !== "string"
+    !arn ||
+    (config.NODE_ENV === "production" &&
+      (!secretArn(arn, config.AWS_REGION) ||
+        arn === config.DATABASE_SECRET_ARN))
   )
-    throw new Error("Unexpected runtime database secret format");
+    throw new Error("A distinct valid APP_DB_SECRET_ARN is required");
+  let credentials: { username: string; password: string };
+  try {
+    const result = await new SecretsManagerClient({
+      region: config.AWS_REGION,
+      maxAttempts: 2,
+    }).send(new GetSecretValueCommand({ SecretId: arn }), {
+      abortSignal: AbortSignal.timeout(5000),
+    });
+    const parsed: unknown = JSON.parse(result.SecretString!);
+    const checked =
+      config.NODE_ENV === "production"
+        ? validateDatabaseSecret(parsed)
+        : (parsed as { username: string; password: string });
+    if (
+      checked?.username !== "response_app" ||
+      typeof checked.password !== "string" ||
+      !strongSecret(checked.password, 16)
+    )
+      throw new Error("Unexpected runtime credentials");
+    credentials = checked;
+  } catch {
+    throw new Error("Runtime database secret could not be loaded or validated");
+  }
+  // Validate secret metadata before schema writes or role/password changes.
+  await migrate();
   await transaction(async (db) => {
     await db.query(
       "SELECT pg_advisory_xact_lock(hashtext('response:runtime-role'))",

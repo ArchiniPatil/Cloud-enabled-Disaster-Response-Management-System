@@ -36,6 +36,7 @@
     "cloud:inventory": "node scripts/academic-cloud.mjs inventory",
     "setup:demo": "node scripts/local-setup.mjs --demo",
     "dev:demo": "node scripts/dev-local.mjs --demo",
+    "repair:demo": "node --import tsx scripts/run-demo-repair.mjs",
     "start": "node dist/api/server.js",
     "doctor:local": "node scripts/doctor-local.mjs"
   },

@@ -4,37 +4,19 @@ import {
   SecretsManagerClient,
 } from "@aws-sdk/client-secrets-manager";
 import { config } from "./config.js";
+import { databaseOptions } from "./database-config.js";
 export type DB = pg.PoolClient;
-let options: pg.PoolConfig = {
-  connectionString:
-    config.DATABASE_URL ??
-    "postgresql://response:local-development-only@127.0.0.1:5432/response",
-  max: 10,
-  connectionTimeoutMillis: 5000,
-  statement_timeout: 15000,
-};
-if (config.DATABASE_SECRET_ARN) {
-  const r = await new SecretsManagerClient({ region: config.AWS_REGION }).send(
-    new GetSecretValueCommand({ SecretId: config.DATABASE_SECRET_ARN }),
-  );
-  const s = JSON.parse(r.SecretString!);
-  options = {
-    ...options,
-    connectionString: undefined,
-    host: s.host,
-    port: s.port,
-    user: s.username,
-    password: s.password,
-    database: s.dbname ?? "response",
-    ssl: { rejectUnauthorized: true },
-  };
-}
-if (config.SESSION_SECRET_ARN) {
-  const key = await new SecretsManagerClient({
+const options = await databaseOptions(config, async (arn) => {
+  const result = await new SecretsManagerClient({
     region: config.AWS_REGION,
-  }).send(new GetSecretValueCommand({ SecretId: config.SESSION_SECRET_ARN }));
-  config.SESSION_KEY = key.SecretString;
-}
+    maxAttempts: 2,
+  }).send(new GetSecretValueCommand({ SecretId: arn }), {
+    abortSignal: AbortSignal.timeout(5000),
+  });
+  if (typeof result.SecretString !== "string")
+    throw new Error("Secret text required");
+  return result.SecretString;
+});
 export const pool = new pg.Pool(options);
 pool.on("error", () =>
   console.error(JSON.stringify({ event: "database_pool_error" })),

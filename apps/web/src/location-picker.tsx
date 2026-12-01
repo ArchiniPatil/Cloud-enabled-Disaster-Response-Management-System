@@ -2,6 +2,7 @@ import { tokenColor } from "./visual-tokens";
 import { useEffect, useRef, useState } from "react";
 import type * as MapLibre from "maplibre-gl";
 import { api } from "./api";
+import { loadMapLibre } from "./maplibre";
 export function LocationPicker({
   latitude,
   longitude,
@@ -26,7 +27,7 @@ export function LocationPicker({
     let cancelled = false;
     void api("/locations/map/style")
       .then(async (style) => {
-        const lib = await import("maplibre-gl");
+        const lib = await loadMapLibre();
         if (cancelled || !node.current) return;
         map.current = new lib.Map({
           container: node.current,

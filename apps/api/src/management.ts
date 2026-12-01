@@ -1,7 +1,7 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { pool, transaction, audit } from "./db.js";
-import { fail, requireRole } from "./http.js";
+import { fail, requireRole, permission } from "./http.js";
 import { config } from "./config.js";
 import {
   CognitoIdentityProviderClient,
@@ -12,7 +12,9 @@ export const management = Router();
 management.use(requireRole("ADMIN"));
 const uuid = z.string().uuid();
 const activeAssignments = "status NOT IN('COMPLETED','DECLINED','CANCELLED')";
-management.patch("/resources/:id/location", async (req, res) => {
+management.patch("/resources/:id/location", resourceLocationUpdate);
+export async function resourceLocationUpdate(req: Request, res: Response) {
+  permission(req, "DISPATCH");
   const id = uuid.parse(req.params.id);
   const b = z
     .object({
@@ -32,7 +34,13 @@ management.patch("/resources/:id/location", async (req, res) => {
     const r = (
       await db.query("SELECT * FROM resources WHERE id=$1 FOR UPDATE", [id])
     ).rows[0];
-    if (!r) fail(404, "NOT_FOUND", "Resource not found");
+    if (
+      !r ||
+      (req.user.role !== "ADMIN" &&
+        (r.department_id !== req.user.department_id ||
+          r.jurisdiction_id !== req.user.jurisdiction_id))
+    )
+      fail(404, "NOT_FOUND", "Resource not found");
     if (
       b.latitude !== null &&
       !(
@@ -57,7 +65,7 @@ management.patch("/resources/:id/location", async (req, res) => {
     });
   });
   res.json({ ok: true });
-});
+}
 management.get("/notification-jobs", async (_req, res) => {
   res.json({
     items: (

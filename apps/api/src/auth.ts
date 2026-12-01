@@ -115,6 +115,13 @@ export async function authenticate(
       ).rows[0] as User;
       if (!u || u.status !== "ACTIVE" || u.session_version !== s.version)
         fail(401, "SESSION_REVOKED", "Session is no longer authorized");
+      // Check before the access-expiry shortcut: fixture cookies must never
+      // survive switching the environment/database to Cognito mode.
+      if (
+        config.AUTH_MODE !== "demo" &&
+        (u.cognito_sub.startsWith("demo:") || !s.refresh_cipher)
+      )
+        fail(401, "SESSION_REVOKED", "Please sign in with a real account");
       if (new Date(s.access_expires).getTime() < Date.now()) {
         if (config.AUTH_MODE === "demo")
           await db.query(
@@ -251,6 +258,7 @@ authRouter.get(["/login", "/register", "/recover"], async (req, res) => {
   res.redirect(url.toString());
 });
 authRouter.get("/callback", async (req, res) => {
+  if (config.AUTH_MODE !== "cognito") fail(404, "NOT_FOUND", "Not found");
   const state = z.string().parse(req.query.state);
   if (state !== req.cookies.oauth_state)
     fail(400, "OAUTH_STATE", "Sign-in state mismatch");
@@ -307,6 +315,8 @@ authRouter.get("/callback", async (req, res) => {
   });
   if (user.status !== "ACTIVE")
     fail(403, "ACCOUNT_SUSPENDED", "Account is inactive");
+  if (user.cognito_sub.startsWith("demo:"))
+    fail(401, "INVALID_TOKEN", "Invalid identity token");
   await newSession(res, user, tokens.refresh_token, tokens.expires_in);
   res
     .clearCookie("oauth_state", { path: "/api/v1" })
@@ -322,6 +332,12 @@ authRouter.post("/demo", async (req, res) => {
       "authority@demo.invalid",
       "rescuer@demo.invalid",
       "admin@demo.invalid",
+      "fire-authority@demo.invalid",
+      "fire-rescuer@demo.invalid",
+      "pune-medical-authority@demo.invalid",
+      "pune-medical-rescuer@demo.invalid",
+      "pune-fire-authority@demo.invalid",
+      "pune-fire-rescuer@demo.invalid",
     ])
     .parse(req.body.email);
   const u = (
@@ -330,7 +346,7 @@ authRouter.post("/demo", async (req, res) => {
       [email, "ACTIVE"],
     )
   ).rows[0];
-  if (!u)
+  if (!u || !u.cognito_sub.startsWith("demo:"))
     fail(
       503,
       "DEMO_UNSEEDED",

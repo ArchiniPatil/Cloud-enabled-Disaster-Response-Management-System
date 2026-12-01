@@ -5,14 +5,17 @@ import { MapPin } from "lucide-react";
 import { api, label } from "./api";
 import { useData } from "./hooks";
 import { locationState } from "../../../packages/core/src/domain";
+import { loadMapLibre } from "./maplibre";
 export function OperationsMap({
   items,
   selected,
   onSelect,
+  showConfigurationDetails = false,
 }: {
   items: any[];
   selected: string;
   onSelect: (id: string) => void;
+  showConfigurationDetails?: boolean;
 }) {
   const node = useRef<HTMLDivElement>(null),
     map = useRef<MapLibre.Map | null>(null);
@@ -30,7 +33,7 @@ export function OperationsMap({
     setReady(false);
     void api("/locations/map/style")
       .then(async (style) => {
-        const lib = await import("maplibre-gl");
+        const lib = await loadMapLibre();
         if (cancelled || !node.current) return;
         map.current = new lib.Map({
           container: node.current,
@@ -59,7 +62,8 @@ export function OperationsMap({
   useEffect(() => {
     if (!ready || !map.current) return;
     let cancelled = false;
-    void import("maplibre-gl").then((lib) => {
+    let resizeObserver: ResizeObserver | undefined;
+    void loadMapLibre().then((lib) => {
       if (cancelled || !map.current) return;
       markers.current.forEach((m) => m.remove());
       markers.current = [];
@@ -91,13 +95,30 @@ export function OperationsMap({
         );
       }
       const signature = items.map((i) => i.id).join(",");
-      if (!bounds.isEmpty() && signature !== lastFit.current) {
+      const fitToIncidents = () => {
+        const container = node.current;
+        if (
+          cancelled ||
+          !map.current ||
+          bounds.isEmpty() ||
+          signature === lastFit.current ||
+          !container ||
+          container.clientWidth <= 120 ||
+          container.clientHeight <= 120
+        )
+          return;
+        map.current.resize();
         map.current.fitBounds(bounds, {
           padding: 55,
           maxZoom: 14,
           duration: 0,
         });
         lastFit.current = signature;
+      };
+      fitToIncidents();
+      if (node.current && typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(fitToIncidents);
+        resizeObserver.observe(node.current);
       }
       const focused = items.find((i) => i.id === selected);
       if (focused)
@@ -108,6 +129,7 @@ export function OperationsMap({
     });
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
     };
   }, [items, ready, selected, resources.data]);
   useEffect(() => {
@@ -116,7 +138,7 @@ export function OperationsMap({
     const activeMarkers: MapLibre.Marker[] = [];
     void api(`/locations/incidents/${selected}`)
       .then(async (data) => {
-        const lib = await import("maplibre-gl");
+        const lib = await loadMapLibre();
         if (cancelled || !map.current) return;
         for (const team of data.teams ?? []) {
           if (
@@ -162,7 +184,11 @@ export function OperationsMap({
           <div className="map-state">
             <MapPin size={30} />
             <strong>{error ? "Map unavailable" : "Loading map…"}</strong>
-            <p>{error || "Connecting to the configured map provider."}</p>
+            <p>
+              {error && showConfigurationDetails
+                ? error
+                : "Use the authorized incident list and recorded coordinates."}
+            </p>
             {error && (
               <button onClick={() => setRetry((n) => n + 1)}>Retry map</button>
             )}

@@ -5,6 +5,11 @@ import { config } from "./config.js";
 import { pool, transaction, audit, type DB } from "./db.js";
 import { eligibleTeams } from "./policy.js";
 import { notifyControl } from "./incidents.js";
+import {
+  cancelAssignment,
+  finishAssignment,
+  requestReview,
+} from "./workflow.js";
 import { escalationNeeded } from "../../../packages/core/src/domain.js";
 import { s3 } from "./evidence.js";
 import { reconcileReceipt } from "./sms-receipts.js";
@@ -107,21 +112,31 @@ async function notifyTeam(
   db: DB,
   incidentId: string,
   teamId: string,
-  stage: number,
+  cycle: string,
 ) {
-  await db.query(
-    `INSERT INTO notification_jobs(incident_id,recipient_id,channel,dedupe_key,status) SELECT $1,m.user_id,'IN_APP',$2||':'||m.user_id,'AVAILABLE' FROM team_memberships m JOIN user_profiles u ON u.id=m.user_id AND u.status='ACTIVE' WHERE m.team_id=$3 ON CONFLICT DO NOTHING`,
-    [incidentId, `eligible:${incidentId}:${stage}`, teamId],
+  const inserted = await db.query(
+    `INSERT INTO notification_jobs(incident_id,recipient_id,channel,dedupe_key,status) SELECT $1,m.user_id,'IN_APP',$2||':'||m.user_id,'AVAILABLE' FROM team_memberships m JOIN user_profiles u ON u.id=m.user_id AND u.status='ACTIVE' WHERE m.team_id=$3 ON CONFLICT DO NOTHING RETURNING id`,
+    [incidentId, `eligible:${incidentId}:${cycle}`, teamId],
   );
+  return (inserted.rowCount ?? 0) > 0;
 }
 export async function runEscalations() {
   const due = (
     await pool.query(
-      "SELECT id FROM escalation_executions WHERE completed_at IS NULL AND due_at<=now() ORDER BY due_at LIMIT 50",
+      "SELECT id,incident_id FROM escalation_executions WHERE completed_at IS NULL AND due_at<=now() ORDER BY due_at LIMIT 50",
     )
   ).rows;
   for (const row of due)
     await transaction(async (db) => {
+      if (
+        !(
+          await db.query(
+            "SELECT id FROM incidents WHERE id=$1 FOR UPDATE SKIP LOCKED",
+            [row.incident_id],
+          )
+        ).rowCount
+      )
+        return;
       const e = (
         await db.query(
           "SELECT * FROM escalation_executions WHERE id=$1 AND completed_at IS NULL AND due_at<=now() FOR UPDATE SKIP LOCKED",
@@ -165,17 +180,42 @@ export async function runEscalations() {
         await notifyControl(db, i.id, e.stage);
         if (e.stage > 0)
           await db.query(
-            `INSERT INTO notification_jobs(incident_id,recipient_id,channel,dedupe_key,status) SELECT $1,u.supervisor_id,'IN_APP',$2||':'||u.supervisor_id,'AVAILABLE' FROM user_profiles u JOIN incident_departments d ON d.department_id=u.department_id WHERE d.incident_id=$1 AND u.supervisor_id IS NOT NULL ON CONFLICT DO NOTHING`,
+            `INSERT INTO notification_jobs(incident_id,recipient_id,channel,dedupe_key,status) SELECT $1,u.supervisor_id,'IN_APP',$2||':'||u.supervisor_id,'AVAILABLE' FROM user_profiles u JOIN incident_departments d ON d.department_id=u.department_id JOIN incidents i ON i.id=d.incident_id JOIN user_profiles supervisor ON supervisor.id=u.supervisor_id AND supervisor.status='ACTIVE' JOIN jurisdictions j ON j.id=supervisor.jurisdiction_id WHERE d.incident_id=$1 AND u.role='AUTHORITY' AND u.status='ACTIVE' AND supervisor.role='AUTHORITY' AND supervisor.department_id=d.department_id AND ST_Covers(j.boundary,i.location::geometry) ON CONFLICT DO NOTHING`,
             [i.id, `supervisor:${i.id}:${e.stage}`],
           );
         const index = Math.min(e.policy_stage ?? e.stage, i.radii_m.length - 1);
         const teams = await eligibleTeams(db, i.id, i.radii_m[index]);
-        for (const t of teams) await notifyTeam(db, i.id, t.id, e.stage);
+        // One eligibility alert per recipient per response cycle. A manual
+        // review deliberately permits another alert, with its own execution key.
+        let alertedTeams = 0;
+        for (const t of teams)
+          if (
+            await notifyTeam(
+              db,
+              i.id,
+              t.id,
+              e.force_review
+                ? `review-${e.id}`
+                : new Date(i.response_cycle_started_at).toISOString(),
+            )
+          )
+            alertedTeams++;
+        await db.query(
+          "UPDATE escalation_executions SET radius_m=$2 WHERE id=$1",
+          [e.id, i.radii_m[index]],
+        );
         outcome = teams.length
-          ? `ALERTED_${teams.length}_TEAMS`
+          ? `ALERTED_${alertedTeams}_TEAMS`
           : "NO_ELIGIBLE_TEAM";
-        const next = e.stage + 1;
-        if (index + 1 < i.radii_m.length) {
+        const next = Number(
+          (
+            await db.query(
+              "SELECT coalesce(max(stage)+1,0) n FROM escalation_executions WHERE incident_id=$1",
+              [i.id],
+            )
+          ).rows[0].n,
+        );
+        if (!e.force_review && index + 1 < i.radii_m.length) {
           await db.query(
             "INSERT INTO escalation_executions(incident_id,stage,due_at,policy_stage) VALUES($1,$2,now()+$3*interval '1 second',$4) ON CONFLICT DO NOTHING",
             [
@@ -206,8 +246,76 @@ export async function runEscalations() {
       );
       await audit(db, null, "ESCALATION", "incident", i.id, {
         stage: e.stage,
+        radiusM: (
+          await db.query(
+            "SELECT radius_m FROM escalation_executions WHERE id=$1",
+            [e.id],
+          )
+        ).rows[0].radius_m,
         outcome,
       });
+    });
+}
+export async function runAssignmentDeadlines() {
+  const due = (
+    await pool.query(
+      `SELECT d.id,a.incident_id FROM assignment_deadlines d JOIN incident_assignments a ON a.id=d.assignment_id WHERE d.completed_at IS NULL AND d.due_at<=now() ORDER BY d.due_at LIMIT 50`,
+    )
+  ).rows;
+  for (const item of due)
+    await transaction(async (db) => {
+      const i = (
+        await db.query(
+          "SELECT * FROM incidents WHERE id=$1 FOR UPDATE SKIP LOCKED",
+          [item.incident_id],
+        )
+      ).rows[0];
+      if (!i) return;
+      const d = (
+        await db.query(
+          "SELECT * FROM assignment_deadlines WHERE id=$1 AND completed_at IS NULL AND due_at<=now() FOR UPDATE",
+          [item.id],
+        )
+      ).rows[0];
+      if (!d) return;
+      const a = (
+        await db.query(
+          "SELECT * FROM incident_assignments WHERE id=$1 FOR UPDATE",
+          [d.assignment_id],
+        )
+      ).rows[0];
+      let outcome = "SUPERSEDED";
+      if (
+        !["RESOLVED", "DUPLICATE", "CANCELLED", "UNABLE_TO_RESPOND"].includes(
+          i.status,
+        ) &&
+        a.status === d.phase
+      ) {
+        if (a.status === "OFFERED") {
+          await cancelAssignment(
+            db,
+            a,
+            null,
+            "Assignment offer expired without acceptance",
+          );
+          await finishAssignment(db, a, null);
+          outcome = "OFFER_EXPIRED";
+        } else
+          outcome =
+            d.phase === "ACCEPTED"
+              ? "DISPATCH_REVIEW_REQUIRED"
+              : "PROGRESS_REVIEW_REQUIRED";
+        await requestReview(db, i.id, `deadline-${d.id}`);
+        await audit(db, null, "ASSIGNMENT_DEADLINE", "assignment", a.id, {
+          phase: d.phase,
+          dueAt: d.due_at,
+          outcome,
+        });
+      }
+      await db.query(
+        "UPDATE assignment_deadlines SET completed_at=now(),outcome=$2 WHERE id=$1",
+        [d.id, outcome],
+      );
     });
 }
 export async function sendNotifications() {
@@ -427,6 +535,7 @@ export async function tick() {
     "INSERT INTO runtime_heartbeats(name,last_seen) VALUES('worker',now()) ON CONFLICT(name) DO UPDATE SET last_seen=now()",
   );
   await flushOutbox();
+  await runAssignmentDeadlines();
   await runEscalations();
   await queueExternalNotifications();
   await sendNotifications();

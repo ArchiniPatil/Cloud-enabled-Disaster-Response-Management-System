@@ -28,6 +28,11 @@ test("citizen, dispatcher and responder complete a browser workflow", async ({
     authority = await login(authorityContext, "Authority"),
     rescuer = await login(rescuerContext, "Rescuer");
   await rescuer.getByRole("link", { name: "Teams & resources" }).click();
+  // Wait for team data before the immediate visibility check below; otherwise
+  // a fresh off-duty team can be skipped while its request is still loading.
+  await expect(
+    rescuer.getByRole("button", { name: /^(Start duty|End duty)$/ }),
+  ).toBeVisible();
   const duty = rescuer.getByRole("button", { name: "Start duty", exact: true });
   if (await duty.isVisible()) await duty.click();
   await rescuer.getByRole("button", { name: "Share device location" }).click();
@@ -331,16 +336,21 @@ test("server-driven queue filters, supplementary updates and empty states work w
     }),
   ).toBeVisible();
   await authority
+    .getByRole("link", { name: "Incident inbox", exact: true })
+    .click();
+  await authority
     .getByRole("textbox", { name: "Search incident ID or location" })
     .fill(marker);
   await authority.getByRole("button", { name: "Search", exact: true }).click();
   await expect(authority.locator(".queue-item")).toHaveCount(1);
-  await expect(authority.locator(".ops-stat.active strong")).toHaveText("1");
+  await expect(authority.locator(".compact-summary")).toContainText("1 active");
   await authority.getByLabel("Severity", { exact: true }).selectOption("LOW");
   await expect(
     authority.getByRole("heading", { name: "No matching incidents" }),
   ).toBeVisible();
-  await expect(authority.locator(".ops-stat.active strong")).toHaveText("0");
+  await expect(authority.locator(".compact-summary")).toHaveText(
+    "Nothing needs attention right now.",
+  );
   await authority.getByLabel("Severity", { exact: true }).selectOption("HIGH");
   await expect(authority.locator(".queue-item")).toHaveCount(1);
   await expect(

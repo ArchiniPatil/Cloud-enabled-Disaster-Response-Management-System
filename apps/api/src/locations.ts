@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import {
   LocationClient,
@@ -49,11 +49,22 @@ locationsRouter.post("/sessions", requireRole("RESCUER"), async (req, res) => {
   const { teamId } = z.object({ teamId: uuid }).strict().parse(req.body);
   res.status(201).json(
     await transaction(async (db) => {
-      const team = await teamAccess(db, req.user, teamId);
-      await db.query("SELECT id FROM rescue_teams WHERE id=$1 FOR UPDATE", [
-        teamId,
-      ]);
-      if (team.availability !== "AVAILABLE")
+      await teamAccess(db, req.user, teamId);
+      const team = (
+        await db.query("SELECT * FROM rescue_teams WHERE id=$1 FOR UPDATE", [
+          teamId,
+        ])
+      ).rows[0];
+      if (
+        team.availability !== "AVAILABLE" ||
+        (team.organization_id &&
+          !(
+            await db.query(
+              "SELECT 1 FROM organizations WHERE id=$1 AND active",
+              [team.organization_id],
+            )
+          ).rowCount)
+      )
         fail(409, "OFF_DUTY", "Start duty before sharing location");
       await db.query(
         "UPDATE location_sessions SET active=false,stopped_at=now() WHERE team_id=$1 AND expires_at<=now()",
@@ -85,11 +96,37 @@ locationsRouter.delete(
   "/sessions/:id",
   requireRole("RESCUER"),
   async (req, res) => {
-    await pool.query(
-      "UPDATE location_sessions SET active=false,stopped_at=now() WHERE id=$1 AND user_id=$2 AND active",
-      [uuid.parse(req.params.id), req.user.id],
-    );
+    await transaction(async (db) => {
+      const stopped = await db.query(
+        "UPDATE location_sessions SET active=false,stopped_at=now() WHERE id=$1 AND user_id=$2 AND active RETURNING team_id",
+        [uuid.parse(req.params.id), req.user.id],
+      );
+      if (stopped.rowCount)
+        await audit(
+          db,
+          req.user.id,
+          "LOCATION_STOPPED",
+          "team",
+          stopped.rows[0].team_id,
+        );
+    });
     res.json({ ok: true });
+  },
+);
+locationsRouter.get(
+  "/sessions/:id",
+  requireRole("RESCUER"),
+  async (req, res) => {
+    const active = (
+      await pool.query(
+        `SELECT s.id,s.team_id,s.expires_at FROM location_sessions s JOIN rescue_teams t ON t.id=s.team_id
+ WHERE s.id=$1 AND s.user_id=$2 AND s.active AND s.expires_at>now() AND t.availability='AVAILABLE' AND EXISTS(SELECT 1 FROM team_memberships m WHERE m.team_id=t.id AND m.user_id=s.user_id) AND (t.organization_id IS NULL OR EXISTS(SELECT 1 FROM organizations o WHERE o.id=t.organization_id AND o.active))`,
+        [uuid.parse(req.params.id), req.user.id],
+      )
+    ).rows[0];
+    if (!active)
+      fail(403, "TRACKING_STOPPED", "Location sharing is no longer authorized");
+    res.json(active);
   },
 );
 locationsRouter.post("/updates", requireRole("RESCUER"), async (req, res) => {
@@ -107,9 +144,20 @@ locationsRouter.post("/updates", requireRole("RESCUER"), async (req, res) => {
   )
     fail(400, "STALE_SAMPLE", "Location sample must be recent");
   await transaction(async (db) => {
+    const ref = (
+      await db.query(
+        "SELECT team_id FROM location_sessions WHERE id=$1 AND user_id=$2",
+        [b.sessionId, req.user.id],
+      )
+    ).rows[0];
+    if (!ref)
+      fail(403, "TRACKING_STOPPED", "Location sharing is no longer authorized");
+    await db.query("SELECT id FROM rescue_teams WHERE id=$1 FOR UPDATE", [
+      ref.team_id,
+    ]);
     const s = (
       await db.query(
-        "SELECT s.* FROM location_sessions s JOIN rescue_teams t ON t.id=s.team_id WHERE s.id=$1 AND s.user_id=$2 AND s.active AND s.expires_at>now() AND t.availability='AVAILABLE' FOR UPDATE OF s",
+        "SELECT s.* FROM location_sessions s JOIN rescue_teams t ON t.id=s.team_id WHERE s.id=$1 AND s.user_id=$2 AND s.active AND s.expires_at>now() AND t.availability='AVAILABLE' AND EXISTS(SELECT 1 FROM team_memberships m WHERE m.team_id=t.id AND m.user_id=s.user_id) AND (t.organization_id IS NULL OR EXISTS(SELECT 1 FROM organizations o WHERE o.id=t.organization_id AND o.active)) FOR UPDATE OF s",
         [b.sessionId, req.user.id],
       )
     ).rows[0];
@@ -143,8 +191,14 @@ locationsRouter.get("/incidents/:id", async (req, res) =>
       const i = await incidentAccess(db, req.user, uuid.parse(req.params.id));
       const teams = (
         await db.query(
-          `SELECT a.id assignment_id,a.status,t.id,t.name,ST_X(t.location::geometry) longitude,ST_Y(t.location::geometry) latitude,t.location_at,t.accuracy,ST_Distance(t.location,i.location) straight_line_m FROM incident_assignments a JOIN rescue_teams t ON t.id=a.team_id JOIN incidents i ON i.id=a.incident_id WHERE a.incident_id=$1 AND a.status IN('DISPATCHED','EN_ROUTE','ARRIVED','IN_PROGRESS') AND EXISTS(SELECT 1 FROM location_sessions s JOIN user_profiles u ON u.id=s.user_id WHERE s.team_id=t.id AND s.active AND s.expires_at>now() AND u.status='ACTIVE') AND ($2<>'RESCUER' OR EXISTS(SELECT 1 FROM team_memberships m WHERE m.team_id=t.id AND m.user_id=$3))`,
-          [i.id, req.user.role, req.user.id],
+          `SELECT a.id assignment_id,a.status,t.id,t.name,ST_X(t.location::geometry) longitude,ST_Y(t.location::geometry) latitude,t.location_at,t.accuracy,ST_Distance(t.location,i.location) straight_line_m FROM incident_assignments a JOIN rescue_teams t ON t.id=a.team_id JOIN incidents i ON i.id=a.incident_id WHERE a.incident_id=$1 AND a.status IN('DISPATCHED','EN_ROUTE','ARRIVED','IN_PROGRESS') AND EXISTS(SELECT 1 FROM location_sessions s JOIN user_profiles u ON u.id=s.user_id WHERE s.team_id=t.id AND s.active AND s.expires_at>now() AND u.status='ACTIVE') AND ($2<>'AUTHORITY' OR (t.department_id=$4 AND t.jurisdiction_id=$5)) AND ($2<>'RESCUER' OR EXISTS(SELECT 1 FROM team_memberships m WHERE m.team_id=t.id AND m.user_id=$3))`,
+          [
+            i.id,
+            req.user.role,
+            req.user.id,
+            req.user.department_id,
+            req.user.jurisdiction_id,
+          ],
         )
       ).rows;
       for (const team of teams) {
@@ -191,6 +245,18 @@ locationsRouter.get("/incidents/:id", async (req, res) =>
             }
         }
       }
+      if (req.user.role === "CITIZEN")
+        for (const team of teams) {
+          delete team.longitude;
+          delete team.latitude;
+          delete team.accuracy;
+          delete team.straight_line_m;
+          if (team.route)
+            team.route = {
+              duration_s: team.route.duration_s,
+              calculated_at: team.route.calculated_at,
+            };
+        }
       return {
         teams,
         incident: { latitude: i.latitude, longitude: i.longitude },
@@ -262,7 +328,10 @@ locationsRouter.get("/map/glyphs/:font/:range", async (req, res) => {
     .type(r.ContentType ?? "application/octet-stream")
     .send(Buffer.from(r.Blob!));
 });
-locationsRouter.get("/map/sprites/:file", async (req, res) => {
+const serveMapSprite = async (
+  req: Request,
+  res: Response,
+) => {
   if (!config.LOCATION_MAP_NAME)
     fail(503, "MAP_UNCONFIGURED", "Map unavailable");
   const r = await location.send(
@@ -277,4 +346,8 @@ locationsRouter.get("/map/sprites/:file", async (req, res) => {
   res
     .type(r.ContentType ?? "application/octet-stream")
     .send(Buffer.from(r.Blob!));
-});
+};
+// MapLibre appends .json/.png to the style's sprite base URL, yielding
+// /map/sprites.json rather than /map/sprites/sprites.json.
+locationsRouter.get("/map/:file", serveMapSprite);
+locationsRouter.get("/map/sprites/:file", serveMapSprite);

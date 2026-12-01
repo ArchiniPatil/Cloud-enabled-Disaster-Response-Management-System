@@ -3,23 +3,28 @@ import { api, post, label } from "./api";
 import { useData } from "./hooks";
 
 type Option = { id: string; name: string };
-export function ResourceLocationForm() {
+export function ResourceLocationForm({
+  scoped = false,
+}: { scoped?: boolean } = {}) {
   const resources = useData("/resources");
   return (
     <ManagedForm
       title="Resource location"
       submit={async (f) => {
-        await api(`/admin/resources/${f.get("id")}/location`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            latitude:
-              f.get("latitude") === "" ? null : Number(f.get("latitude")),
-            longitude:
-              f.get("longitude") === "" ? null : Number(f.get("longitude")),
-            address: f.get("address"),
-            publiclyListed: f.get("publiclyListed") === "on",
-          }),
-        });
+        await api(
+          `${scoped ? "" : "/admin"}/resources/${f.get("id")}/location`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              latitude:
+                f.get("latitude") === "" ? null : Number(f.get("latitude")),
+              longitude:
+                f.get("longitude") === "" ? null : Number(f.get("longitude")),
+              address: f.get("address"),
+              publiclyListed: f.get("publiclyListed") === "on",
+            }),
+          },
+        );
       }}
     >
       <Options
@@ -778,41 +783,52 @@ export function AccountScopeForm() {
     </section>
   );
 }
-export function ResourceConsole({ incidentId }: { incidentId: string }) {
+export function ResourceConsole({
+  incidentId,
+  dispatcher = true,
+  closed = false,
+}: {
+  incidentId: string;
+  dispatcher?: boolean;
+  closed?: boolean;
+}) {
   const resources = useData("/resources"),
     allocations = useData(`/incidents/${incidentId}/resource-allocations`);
   const [error, setError] = useState("");
   return (
     <section className="panel">
       <h2>Incident resources</h2>
-      <ManagedForm
-        title="Resource allocation"
-        submit={async (f) => {
-          await post(`/resources/${f.get("resourceId")}/allocate`, {
-            incidentId,
-            quantity: Number(f.get("quantity")),
-          });
-          await allocations.reload();
-          await resources.reload();
-        }}
-      >
-        <Options
-          title="Available inventory"
-          name="resourceId"
-          items={resources.data?.items
-            .filter(
-              (r: any) => r.status === "AVAILABLE" && r.quantity > r.allocated,
-            )
-            .map((r: any) => ({
-              id: r.id,
-              name: `${r.name} · ${r.quantity - r.allocated} remaining`,
-            }))}
-        />
-        <label>
-          Quantity
-          <input name="quantity" type="number" min={1} defaultValue={1} />
-        </label>
-      </ManagedForm>
+      {dispatcher && !closed && (
+        <ManagedForm
+          title="Resource allocation"
+          submit={async (f) => {
+            await post(`/resources/${f.get("resourceId")}/allocate`, {
+              incidentId,
+              quantity: Number(f.get("quantity")),
+            });
+            await allocations.reload();
+            await resources.reload();
+          }}
+        >
+          <Options
+            title="Available inventory"
+            name="resourceId"
+            items={resources.data?.items
+              .filter(
+                (r: any) =>
+                  r.status === "AVAILABLE" && r.quantity > r.allocated,
+              )
+              .map((r: any) => ({
+                id: r.id,
+                name: `${r.name} · ${r.quantity - r.allocated} remaining`,
+              }))}
+          />
+          <label>
+            Quantity
+            <input name="quantity" type="number" min={1} defaultValue={1} />
+          </label>
+        </ManagedForm>
+      )}
       {error && (
         <p role="alert" className="notice error">
           {error}
@@ -824,8 +840,8 @@ export function ResourceConsole({ incidentId }: { incidentId: string }) {
             {a.name} × {a.quantity}
           </span>
           {a.released_at ? (
-            <small>Released</small>
-          ) : (
+            <small>{label(a.status)}</small>
+          ) : a.can_release ? (
             <button
               onClick={async () => {
                 try {
@@ -838,6 +854,30 @@ export function ResourceConsole({ incidentId }: { incidentId: string }) {
               }}
             >
               Release
+            </button>
+          ) : null}
+          {!closed && a.allowed_actions?.length > 0 && (
+            <button
+              onClick={async () => {
+                const note = window.prompt(
+                  "Describe resource dispatch/use (at least five characters)",
+                );
+                if (!note || note.trim().length < 5) return;
+                try {
+                  await post(`/resources/allocations/${a.id}/status`, {
+                    status: a.status === "RESERVED" ? "DISPATCHED" : "CONSUMED",
+                    note,
+                  });
+                  await allocations.reload();
+                  await resources.reload();
+                } catch (e) {
+                  setError((e as Error).message);
+                }
+              }}
+            >
+              {a.status === "RESERVED"
+                ? "Record dispatch / occupancy"
+                : "Record consumption"}
             </button>
           )}
         </div>
@@ -888,5 +928,110 @@ export function EvidenceList({
         </div>
       ))}
     </section>
+  );
+}
+
+export function ScopedResourceEditor({
+  departmentId,
+  jurisdictionId,
+  onChange,
+}: {
+  departmentId: string;
+  jurisdictionId: string;
+  onChange: () => Promise<void>;
+}) {
+  const resources = useData("/resources");
+  const [id, setId] = useState("");
+  const resource = resources.data?.items.find((r: any) => r.id === id);
+  return (
+    <>
+      <ManagedForm
+        title="Shelter or resource"
+        submit={async (f) => {
+          await post("/resources", {
+            name: f.get("name"),
+            type: f.get("type"),
+            quantity: Number(f.get("quantity")),
+            departmentId,
+            jurisdictionId,
+          });
+          await resources.reload();
+          await onChange();
+        }}
+      >
+        <label>
+          Name
+          <input name="name" required minLength={2} maxLength={100} />
+        </label>
+        <label>
+          Type
+          <select name="type">
+            <option>SHELTER_CAPACITY</option>
+            <option>MEDICAL_SUPPLIES</option>
+            <option>FOOD</option>
+            <option>WATER</option>
+            <option>EQUIPMENT</option>
+          </select>
+        </label>
+        <label>
+          Capacity or stock
+          <input name="quantity" type="number" min={0} max={100000} required />
+        </label>
+        <p>
+          Shelter reservations count against capacity. Dispatch records
+          occupancy; release records departure. No personal resident details are
+          published.
+        </p>
+      </ManagedForm>
+      <label>
+        Inventory to update
+        <select value={id} onChange={(e) => setId(e.target.value)}>
+          <option value="">Choose resource</option>
+          {resources.data?.items.map((r: any) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {resource && (
+        <ManagedForm
+          key={id}
+          title="Inventory capacity"
+          submit={async (f) => {
+            await api(`/resources/${id}`, {
+              method: "PATCH",
+              body: JSON.stringify({
+                quantity: Number(f.get("quantity")),
+                status: f.get("status"),
+              }),
+            });
+            await resources.reload();
+            await onChange();
+          }}
+        >
+          <label>
+            Total capacity or stock
+            <input
+              name="quantity"
+              type="number"
+              min={0}
+              max={100000}
+              defaultValue={resource.quantity}
+              required
+            />
+          </label>
+          <label>
+            Availability
+            <select name="status" defaultValue={resource.status}>
+              <option>AVAILABLE</option>
+              <option>MAINTENANCE</option>
+              <option>UNAVAILABLE</option>
+            </select>
+          </label>
+        </ManagedForm>
+      )}
+      <ResourceLocationForm scoped />
+    </>
   );
 }

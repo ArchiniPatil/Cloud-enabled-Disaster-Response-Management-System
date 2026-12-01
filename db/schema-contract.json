@@ -1,0 +1,2494 @@
+{
+  "migrations": {
+    "001_initial.sql": "ee79553272565bad208fd4ad7d5af6aed369b05fc6e57b504ede7b671710a845",
+    "002_operational_controls.sql": "bbb6dae5a22094bd2d7452d8f344c359b55182961a8cd8753111115d91729363",
+    "003_reference_catalog.sql": "d90342e5541ab4205c6be063233341f774fe6a9e7456467c6dbc2e0e64fc01d7",
+    "004_reopened_response_cycles.sql": "3bd6ea62d072e6c21d8ca3194c6903a8e195e78f8f9aa77833ac6a7619536bb1",
+    "005_management_and_receipts.sql": "0237b25702b61df64251941e87741b5c8a66cc908fbb1cd18a6e0b41dece01a2",
+    "006_resource_locations.sql": "ffb9ff401566ffbb7cefdf1a81770f94f71eab1fa9d92234732a9ea4e96b4bcf",
+    "007_operational_workflows.sql": "fb7165c94561b61791da1c532455a58da05cd49359f544553fccea6a9ccb0baf",
+    "008_assignment_deadlines.sql": "f7f53de049042a7e765e417381a15f847493b08fd3585e1e4a0841461da9422c"
+  },
+  "objects": [
+    {
+      "kind": "column",
+      "key": "analytics_exports.day",
+      "definition": "date|true|"
+    },
+    {
+      "kind": "column",
+      "key": "analytics_exports.exported_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "analytics_exports.object_key",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcement_revisions.actor_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcement_revisions.announcement_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcement_revisions.body",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcement_revisions.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "announcement_revisions.id",
+      "definition": "bigint|true|nextval('announcement_revisions_id_seq'::regclass)"
+    },
+    {
+      "kind": "column",
+      "key": "announcement_revisions.title",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.audience",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.author_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.body",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.cancelled_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.department_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.expires_at",
+      "definition": "timestamp with time zone|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.importance",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.jurisdiction_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.title",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "announcements.updated_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "assignment_deadlines.assignment_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "assignment_deadlines.completed_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "assignment_deadlines.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "assignment_deadlines.due_at",
+      "definition": "timestamp with time zone|true|"
+    },
+    {
+      "kind": "column",
+      "key": "assignment_deadlines.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "assignment_deadlines.outcome",
+      "definition": "text|false|"
+    },
+    {
+      "kind": "column",
+      "key": "assignment_deadlines.phase",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "audit_events.action",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "audit_events.actor_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "audit_events.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "audit_events.details",
+      "definition": "jsonb|true|'{}'::jsonb"
+    },
+    {
+      "kind": "column",
+      "key": "audit_events.entity_id",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "audit_events.entity_type",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "audit_events.id",
+      "definition": "bigint|true|nextval('audit_events_id_seq'::regclass)"
+    },
+    {
+      "kind": "column",
+      "key": "categories.code",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "categories.label",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "categories.required_capabilities",
+      "definition": "text[]|true|'{}'::text[]"
+    },
+    {
+      "kind": "column",
+      "key": "categories.sensitive",
+      "definition": "boolean|true|false"
+    },
+    {
+      "kind": "column",
+      "key": "category_departments.category",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "category_departments.department_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "departments.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "departments.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.completed_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.due_at",
+      "definition": "timestamp with time zone|true|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.force_review",
+      "definition": "boolean|true|false"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.incident_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.outcome",
+      "definition": "text|false|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.policy_stage",
+      "definition": "integer|false|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.radius_m",
+      "definition": "integer|false|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_executions.stage",
+      "definition": "integer|true|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_policies.active",
+      "definition": "boolean|true|true"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_policies.delays_seconds",
+      "definition": "integer[]|true|'{0,60,180}'::integer[]"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_policies.dispatch_timeout_seconds",
+      "definition": "integer|true|180"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_policies.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_policies.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_policies.offer_timeout_seconds",
+      "definition": "integer|true|120"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_policies.progress_timeout_seconds",
+      "definition": "integer|true|900"
+    },
+    {
+      "kind": "column",
+      "key": "escalation_policies.radii_m",
+      "definition": "integer[]|true|'{5000,10000,25000}'::integer[]"
+    },
+    {
+      "kind": "column",
+      "key": "idempotency_keys.actor_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "idempotency_keys.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "idempotency_keys.key",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "idempotency_keys.request_hash",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "idempotency_keys.response",
+      "definition": "jsonb|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_assignments.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "incident_assignments.created_by",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_assignments.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "incident_assignments.incident_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_assignments.outcome_note",
+      "definition": "text|true|''::text"
+    },
+    {
+      "kind": "column",
+      "key": "incident_assignments.status",
+      "definition": "text|true|'OFFERED'::text"
+    },
+    {
+      "kind": "column",
+      "key": "incident_assignments.team_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_assignments.updated_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "incident_departments.department_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_departments.incident_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_evidence.content_type",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_evidence.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "incident_evidence.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "incident_evidence.incident_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_evidence.object_key",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_evidence.owner_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_evidence.size_bytes",
+      "definition": "integer|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_evidence.status",
+      "definition": "text|true|'PENDING'::text"
+    },
+    {
+      "kind": "column",
+      "key": "incident_status_history.actor_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_status_history.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "incident_status_history.from_status",
+      "definition": "text|false|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_status_history.id",
+      "definition": "bigint|true|nextval('incident_status_history_id_seq'::regclass)"
+    },
+    {
+      "kind": "column",
+      "key": "incident_status_history.incident_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_status_history.note",
+      "definition": "text|true|''::text"
+    },
+    {
+      "kind": "column",
+      "key": "incident_status_history.to_status",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_updates.actor_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_updates.body",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incident_updates.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "incident_updates.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "incident_updates.incident_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.address",
+      "definition": "text|true|''::text"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.category",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.description",
+      "definition": "text|true|''::text"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.escalation_state",
+      "definition": "text|true|'PENDING'::text"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.hazards",
+      "definition": "text|true|''::text"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.kind",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.location",
+      "definition": "geography(Point,4326)|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.location_accuracy_m",
+      "definition": "double precision|false|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.owner_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.people_affected",
+      "definition": "integer|false|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.policy_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.published",
+      "definition": "boolean|true|false"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.reporter_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.response_cycle_started_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.severity",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.status",
+      "definition": "text|true|'SUBMITTED'::text"
+    },
+    {
+      "kind": "column",
+      "key": "incidents.updated_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "jurisdictions.boundary",
+      "definition": "geometry(MultiPolygon,4326)|true|"
+    },
+    {
+      "kind": "column",
+      "key": "jurisdictions.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "jurisdictions.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "location_sessions.active",
+      "definition": "boolean|true|true"
+    },
+    {
+      "kind": "column",
+      "key": "location_sessions.expires_at",
+      "definition": "timestamp with time zone|true|(now() + '12:00:00'::interval)"
+    },
+    {
+      "kind": "column",
+      "key": "location_sessions.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "location_sessions.started_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "location_sessions.stopped_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "location_sessions.team_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "location_sessions.user_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_attempts.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "notification_attempts.error_code",
+      "definition": "text|false|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_attempts.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "notification_attempts.job_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_attempts.outcome",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_attempts.provider_id",
+      "definition": "text|false|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_jobs.channel",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_jobs.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "notification_jobs.dedupe_key",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_jobs.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "notification_jobs.incident_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_jobs.read_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_jobs.recipient_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "notification_jobs.status",
+      "definition": "text|true|'PENDING'::text"
+    },
+    {
+      "kind": "column",
+      "key": "oauth_states.expires_at",
+      "definition": "timestamp with time zone|true|"
+    },
+    {
+      "kind": "column",
+      "key": "oauth_states.id_hash",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "oauth_states.verifier",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "organizations.active",
+      "definition": "boolean|true|true"
+    },
+    {
+      "kind": "column",
+      "key": "organizations.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "organizations.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "outbox_events.attempts",
+      "definition": "integer|true|0"
+    },
+    {
+      "kind": "column",
+      "key": "outbox_events.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "outbox_events.dedupe_key",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "outbox_events.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "outbox_events.next_attempt",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "outbox_events.payload",
+      "definition": "jsonb|true|"
+    },
+    {
+      "kind": "column",
+      "key": "outbox_events.published_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "outbox_events.type",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "permissions.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "processed_events.id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "processed_events.processed_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.accuracy",
+      "definition": "double precision|false|"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.availability",
+      "definition": "text|true|'OFF_DUTY'::text"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.capacity",
+      "definition": "integer|true|1"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.department_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.jurisdiction_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.location",
+      "definition": "geography(Point,4326)|false|"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.location_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.organization_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "rescue_teams.vehicle",
+      "definition": "text|false|"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.created_by",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.incident_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.quantity",
+      "definition": "integer|true|"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.released_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.resource_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.status",
+      "definition": "text|true|'RESERVED'::text"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.updated_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "resource_allocations.usage_note",
+      "definition": "text|true|''::text"
+    },
+    {
+      "kind": "column",
+      "key": "resources.address",
+      "definition": "text|true|''::text"
+    },
+    {
+      "kind": "column",
+      "key": "resources.department_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "resources.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "resources.jurisdiction_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "resources.location",
+      "definition": "geography(Point,4326)|false|"
+    },
+    {
+      "kind": "column",
+      "key": "resources.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "resources.publicly_listed",
+      "definition": "boolean|true|false"
+    },
+    {
+      "kind": "column",
+      "key": "resources.quantity",
+      "definition": "integer|true|"
+    },
+    {
+      "kind": "column",
+      "key": "resources.status",
+      "definition": "text|true|'AVAILABLE'::text"
+    },
+    {
+      "kind": "column",
+      "key": "resources.team_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "resources.type",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "roles.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "route_cache.assignment_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "route_cache.calculated_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "route_cache.distance_m",
+      "definition": "double precision|true|"
+    },
+    {
+      "kind": "column",
+      "key": "route_cache.duration_s",
+      "definition": "double precision|true|"
+    },
+    {
+      "kind": "column",
+      "key": "runtime_heartbeats.last_seen",
+      "definition": "timestamp with time zone|true|"
+    },
+    {
+      "kind": "column",
+      "key": "runtime_heartbeats.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "schema_migrations.applied_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "schema_migrations.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sessions.access_expires",
+      "definition": "timestamp with time zone|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sessions.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "sessions.csrf",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sessions.expires_at",
+      "definition": "timestamp with time zone|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sessions.id_hash",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sessions.refresh_cipher",
+      "definition": "text|false|"
+    },
+    {
+      "kind": "column",
+      "key": "sessions.user_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sessions.version",
+      "definition": "integer|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sms_delivery_receipts.outcome",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sms_delivery_receipts.provider_id",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "sms_delivery_receipts.received_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "team_capabilities.capability",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "team_capabilities.expires_at",
+      "definition": "timestamp with time zone|false|"
+    },
+    {
+      "kind": "column",
+      "key": "team_capabilities.team_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "team_location_updates.accuracy",
+      "definition": "double precision|true|"
+    },
+    {
+      "kind": "column",
+      "key": "team_location_updates.id",
+      "definition": "bigint|true|nextval('team_location_updates_id_seq'::regclass)"
+    },
+    {
+      "kind": "column",
+      "key": "team_location_updates.location",
+      "definition": "geography(Point,4326)|true|"
+    },
+    {
+      "kind": "column",
+      "key": "team_location_updates.observed_at",
+      "definition": "timestamp with time zone|true|"
+    },
+    {
+      "kind": "column",
+      "key": "team_location_updates.received_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "team_location_updates.session_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "team_location_updates.team_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "team_memberships.team_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "team_memberships.user_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "user_permissions.permission",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "user_permissions.user_id",
+      "definition": "uuid|true|"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.cognito_sub",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.created_at",
+      "definition": "timestamp with time zone|true|now()"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.department_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.email",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.email_notifications",
+      "definition": "boolean|true|false"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.id",
+      "definition": "uuid|true|gen_random_uuid()"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.jurisdiction_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.name",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.phone",
+      "definition": "text|false|"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.role",
+      "definition": "text|true|"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.session_version",
+      "definition": "integer|true|1"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.sms_enabled",
+      "definition": "boolean|true|false"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.status",
+      "definition": "text|true|'ACTIVE'::text"
+    },
+    {
+      "kind": "column",
+      "key": "user_profiles.supervisor_id",
+      "definition": "uuid|false|"
+    },
+    {
+      "kind": "constraint",
+      "key": "analytics_exports.analytics_exports_pkey",
+      "definition": "true|PRIMARY KEY (day)"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcement_revisions.announcement_revisions_actor_id_fkey",
+      "definition": "true|FOREIGN KEY (actor_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcement_revisions.announcement_revisions_announcement_id_fkey",
+      "definition": "true|FOREIGN KEY (announcement_id) REFERENCES announcements(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcement_revisions.announcement_revisions_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcements.announcements_audience_check",
+      "definition": "true|CHECK ((audience = ANY (ARRAY['EVERYONE'::text, 'AUTHORITIES_ONLY'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcements.announcements_author_id_fkey",
+      "definition": "true|FOREIGN KEY (author_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcements.announcements_department_id_fkey",
+      "definition": "true|FOREIGN KEY (department_id) REFERENCES departments(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcements.announcements_importance_check",
+      "definition": "true|CHECK ((importance = ANY (ARRAY['URGENT'::text, 'IMPORTANT'::text, 'INFORMATION'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcements.announcements_jurisdiction_id_fkey",
+      "definition": "true|FOREIGN KEY (jurisdiction_id) REFERENCES jurisdictions(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "announcements.announcements_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "assignment_deadlines.assignment_deadlines_assignment_id_fkey",
+      "definition": "true|FOREIGN KEY (assignment_id) REFERENCES incident_assignments(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "assignment_deadlines.assignment_deadlines_assignment_id_phase_key",
+      "definition": "true|UNIQUE (assignment_id, phase)"
+    },
+    {
+      "kind": "constraint",
+      "key": "assignment_deadlines.assignment_deadlines_check",
+      "definition": "true|CHECK (((completed_at IS NULL) = (outcome IS NULL)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "assignment_deadlines.assignment_deadlines_phase_check",
+      "definition": "true|CHECK ((phase = ANY (ARRAY['OFFERED'::text, 'ACCEPTED'::text, 'DISPATCHED'::text, 'EN_ROUTE'::text, 'ARRIVED'::text, 'IN_PROGRESS'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "assignment_deadlines.assignment_deadlines_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "audit_events.audit_events_actor_id_fkey",
+      "definition": "true|FOREIGN KEY (actor_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "audit_events.audit_events_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "categories.categories_pkey",
+      "definition": "true|PRIMARY KEY (code)"
+    },
+    {
+      "kind": "constraint",
+      "key": "category_departments.category_departments_category_fkey",
+      "definition": "true|FOREIGN KEY (category) REFERENCES categories(code)"
+    },
+    {
+      "kind": "constraint",
+      "key": "category_departments.category_departments_department_id_fkey",
+      "definition": "true|FOREIGN KEY (department_id) REFERENCES departments(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "category_departments.category_departments_pkey",
+      "definition": "true|PRIMARY KEY (category, department_id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "departments.departments_name_key",
+      "definition": "true|UNIQUE (name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "departments.departments_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_executions.escalation_executions_incident_id_fkey",
+      "definition": "true|FOREIGN KEY (incident_id) REFERENCES incidents(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_executions.escalation_executions_incident_id_stage_key",
+      "definition": "true|UNIQUE (incident_id, stage)"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_executions.escalation_executions_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_executions.escalation_executions_policy_stage_check",
+      "definition": "true|CHECK ((policy_stage >= 0))"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_executions.escalation_executions_radius_m_check",
+      "definition": "true|CHECK ((radius_m > 0))"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_policies.escalation_policies_check",
+      "definition": "true|CHECK ((array_length(radii_m, 1) = array_length(delays_seconds, 1)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_policies.escalation_policies_dispatch_timeout_seconds_check",
+      "definition": "true|CHECK (((dispatch_timeout_seconds >= 10) AND (dispatch_timeout_seconds <= 86400)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_policies.escalation_policies_name_key",
+      "definition": "true|UNIQUE (name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_policies.escalation_policies_offer_timeout_seconds_check",
+      "definition": "true|CHECK (((offer_timeout_seconds >= 10) AND (offer_timeout_seconds <= 86400)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_policies.escalation_policies_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "escalation_policies.escalation_policies_progress_timeout_seconds_check",
+      "definition": "true|CHECK (((progress_timeout_seconds >= 10) AND (progress_timeout_seconds <= 86400)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "idempotency_keys.idempotency_keys_actor_id_fkey",
+      "definition": "true|FOREIGN KEY (actor_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "idempotency_keys.idempotency_keys_pkey",
+      "definition": "true|PRIMARY KEY (actor_id, key)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_assignments.incident_assignments_created_by_fkey",
+      "definition": "true|FOREIGN KEY (created_by) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_assignments.incident_assignments_incident_id_fkey",
+      "definition": "true|FOREIGN KEY (incident_id) REFERENCES incidents(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_assignments.incident_assignments_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_assignments.incident_assignments_status_check",
+      "definition": "true|CHECK ((status = ANY (ARRAY['OFFERED'::text, 'ACCEPTED'::text, 'DISPATCHED'::text, 'EN_ROUTE'::text, 'ARRIVED'::text, 'IN_PROGRESS'::text, 'COMPLETED'::text, 'DECLINED'::text, 'CANCELLED'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_assignments.incident_assignments_team_id_fkey",
+      "definition": "true|FOREIGN KEY (team_id) REFERENCES rescue_teams(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_departments.incident_departments_department_id_fkey",
+      "definition": "true|FOREIGN KEY (department_id) REFERENCES departments(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_departments.incident_departments_incident_id_fkey",
+      "definition": "true|FOREIGN KEY (incident_id) REFERENCES incidents(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_departments.incident_departments_pkey",
+      "definition": "true|PRIMARY KEY (incident_id, department_id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_evidence.incident_evidence_incident_id_fkey",
+      "definition": "true|FOREIGN KEY (incident_id) REFERENCES incidents(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_evidence.incident_evidence_object_key_key",
+      "definition": "true|UNIQUE (object_key)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_evidence.incident_evidence_owner_id_fkey",
+      "definition": "true|FOREIGN KEY (owner_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_evidence.incident_evidence_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_evidence.incident_evidence_size_bytes_check",
+      "definition": "true|CHECK (((size_bytes >= 1) AND (size_bytes <= 5242880)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_evidence.incident_evidence_status_check",
+      "definition": "true|CHECK ((status = ANY (ARRAY['PENDING'::text, 'AVAILABLE'::text, 'REJECTED'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_status_history.incident_status_history_actor_id_fkey",
+      "definition": "true|FOREIGN KEY (actor_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_status_history.incident_status_history_incident_id_fkey",
+      "definition": "true|FOREIGN KEY (incident_id) REFERENCES incidents(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_status_history.incident_status_history_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_updates.incident_updates_actor_id_fkey",
+      "definition": "true|FOREIGN KEY (actor_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_updates.incident_updates_body_check",
+      "definition": "true|CHECK (((length(body) >= 3) AND (length(body) <= 2000)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_updates.incident_updates_incident_id_fkey",
+      "definition": "true|FOREIGN KEY (incident_id) REFERENCES incidents(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incident_updates.incident_updates_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_category_fkey",
+      "definition": "true|FOREIGN KEY (category) REFERENCES categories(code)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_hazards_check",
+      "definition": "true|CHECK ((length(hazards) <= 1000))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_kind_check",
+      "definition": "true|CHECK ((kind = ANY (ARRAY['EMERGENCY'::text, 'REPORT'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_location_accuracy_m_check",
+      "definition": "true|CHECK (((location_accuracy_m >= (0)::double precision) AND (location_accuracy_m <= (100000)::double precision)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_owner_id_fkey",
+      "definition": "true|FOREIGN KEY (owner_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_people_affected_check",
+      "definition": "true|CHECK (((people_affected >= 1) AND (people_affected <= 1000000)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_policy_id_fkey",
+      "definition": "true|FOREIGN KEY (policy_id) REFERENCES escalation_policies(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_reporter_id_fkey",
+      "definition": "true|FOREIGN KEY (reporter_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_severity_check",
+      "definition": "true|CHECK ((severity = ANY (ARRAY['LOW'::text, 'MODERATE'::text, 'HIGH'::text, 'CRITICAL'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "incidents.incidents_status_check",
+      "definition": "true|CHECK ((status = ANY (ARRAY['SUBMITTED'::text, 'NEEDS_VERIFICATION'::text, 'ACKNOWLEDGED'::text, 'DISPATCHED'::text, 'TEAM_EN_ROUTE'::text, 'TEAM_ON_SCENE'::text, 'RESOLVED'::text, 'DUPLICATE'::text, 'CANCELLED'::text, 'UNABLE_TO_RESPOND'::text, 'REOPENED'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "jurisdictions.jurisdictions_name_key",
+      "definition": "true|UNIQUE (name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "jurisdictions.jurisdictions_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "location_sessions.location_sessions_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "location_sessions.location_sessions_team_id_fkey",
+      "definition": "true|FOREIGN KEY (team_id) REFERENCES rescue_teams(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "location_sessions.location_sessions_user_id_fkey",
+      "definition": "true|FOREIGN KEY (user_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "notification_attempts.notification_attempts_job_id_fkey",
+      "definition": "true|FOREIGN KEY (job_id) REFERENCES notification_jobs(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "notification_attempts.notification_attempts_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "notification_jobs.notification_jobs_channel_check",
+      "definition": "true|CHECK ((channel = ANY (ARRAY['IN_APP'::text, 'SMS'::text, 'EMAIL'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "notification_jobs.notification_jobs_dedupe_key_key",
+      "definition": "true|UNIQUE (dedupe_key)"
+    },
+    {
+      "kind": "constraint",
+      "key": "notification_jobs.notification_jobs_incident_id_fkey",
+      "definition": "true|FOREIGN KEY (incident_id) REFERENCES incidents(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "notification_jobs.notification_jobs_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "notification_jobs.notification_jobs_recipient_id_fkey",
+      "definition": "true|FOREIGN KEY (recipient_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "notification_jobs.notification_jobs_status_check",
+      "definition": "true|CHECK ((status = ANY (ARRAY['PENDING'::text, 'AVAILABLE'::text, 'SUBMITTED'::text, 'DELIVERED'::text, 'FAILED'::text, 'UNKNOWN'::text, 'SIMULATED'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "oauth_states.oauth_states_pkey",
+      "definition": "true|PRIMARY KEY (id_hash)"
+    },
+    {
+      "kind": "constraint",
+      "key": "organizations.organizations_name_key",
+      "definition": "true|UNIQUE (name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "organizations.organizations_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "outbox_events.outbox_events_dedupe_key_key",
+      "definition": "true|UNIQUE (dedupe_key)"
+    },
+    {
+      "kind": "constraint",
+      "key": "outbox_events.outbox_events_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "permissions.permissions_pkey",
+      "definition": "true|PRIMARY KEY (name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "processed_events.processed_events_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "rescue_teams.rescue_teams_availability_check",
+      "definition": "true|CHECK ((availability = ANY (ARRAY['AVAILABLE'::text, 'OFF_DUTY'::text, 'UNAVAILABLE'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "rescue_teams.rescue_teams_capacity_check",
+      "definition": "true|CHECK (((capacity >= 1) AND (capacity <= 5)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "rescue_teams.rescue_teams_department_id_fkey",
+      "definition": "true|FOREIGN KEY (department_id) REFERENCES departments(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "rescue_teams.rescue_teams_jurisdiction_id_fkey",
+      "definition": "true|FOREIGN KEY (jurisdiction_id) REFERENCES jurisdictions(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "rescue_teams.rescue_teams_organization_id_fkey",
+      "definition": "true|FOREIGN KEY (organization_id) REFERENCES organizations(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "rescue_teams.rescue_teams_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "resource_allocations.allocation_release_state",
+      "definition": "true|CHECK (((released_at IS NOT NULL) = (status = ANY (ARRAY['RELEASED'::text, 'CONSUMED'::text]))))"
+    },
+    {
+      "kind": "constraint",
+      "key": "resource_allocations.resource_allocations_created_by_fkey",
+      "definition": "true|FOREIGN KEY (created_by) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "resource_allocations.resource_allocations_incident_id_fkey",
+      "definition": "true|FOREIGN KEY (incident_id) REFERENCES incidents(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "resource_allocations.resource_allocations_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "resource_allocations.resource_allocations_quantity_check",
+      "definition": "true|CHECK ((quantity > 0))"
+    },
+    {
+      "kind": "constraint",
+      "key": "resource_allocations.resource_allocations_resource_id_fkey",
+      "definition": "true|FOREIGN KEY (resource_id) REFERENCES resources(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "resource_allocations.resource_allocations_status_check",
+      "definition": "true|CHECK ((status = ANY (ARRAY['RESERVED'::text, 'DISPATCHED'::text, 'CONSUMED'::text, 'RELEASED'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "resources.published_resource_location",
+      "definition": "true|CHECK (((NOT publicly_listed) OR (location IS NOT NULL)))"
+    },
+    {
+      "kind": "constraint",
+      "key": "resources.resources_department_id_fkey",
+      "definition": "true|FOREIGN KEY (department_id) REFERENCES departments(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "resources.resources_jurisdiction_id_fkey",
+      "definition": "true|FOREIGN KEY (jurisdiction_id) REFERENCES jurisdictions(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "resources.resources_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "resources.resources_quantity_check",
+      "definition": "true|CHECK ((quantity >= 0))"
+    },
+    {
+      "kind": "constraint",
+      "key": "resources.resources_status_check",
+      "definition": "true|CHECK ((status = ANY (ARRAY['AVAILABLE'::text, 'MAINTENANCE'::text, 'UNAVAILABLE'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "resources.resources_team_id_fkey",
+      "definition": "true|FOREIGN KEY (team_id) REFERENCES rescue_teams(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "roles.roles_pkey",
+      "definition": "true|PRIMARY KEY (name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "route_cache.route_cache_assignment_id_fkey",
+      "definition": "true|FOREIGN KEY (assignment_id) REFERENCES incident_assignments(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "route_cache.route_cache_pkey",
+      "definition": "true|PRIMARY KEY (assignment_id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "runtime_heartbeats.runtime_heartbeats_pkey",
+      "definition": "true|PRIMARY KEY (name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "schema_migrations.schema_migrations_pkey",
+      "definition": "true|PRIMARY KEY (name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "sessions.sessions_pkey",
+      "definition": "true|PRIMARY KEY (id_hash)"
+    },
+    {
+      "kind": "constraint",
+      "key": "sessions.sessions_user_id_fkey",
+      "definition": "true|FOREIGN KEY (user_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "sms_delivery_receipts.sms_delivery_receipts_outcome_check",
+      "definition": "true|CHECK ((outcome = ANY (ARRAY['DELIVERED'::text, 'FAILED'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "sms_delivery_receipts.sms_delivery_receipts_pkey",
+      "definition": "true|PRIMARY KEY (provider_id, outcome)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_capabilities.team_capabilities_pkey",
+      "definition": "true|PRIMARY KEY (team_id, capability)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_capabilities.team_capabilities_team_id_fkey",
+      "definition": "true|FOREIGN KEY (team_id) REFERENCES rescue_teams(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_location_updates.team_location_updates_accuracy_check",
+      "definition": "true|CHECK ((accuracy >= (0)::double precision))"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_location_updates.team_location_updates_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_location_updates.team_location_updates_session_id_fkey",
+      "definition": "true|FOREIGN KEY (session_id) REFERENCES location_sessions(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_location_updates.team_location_updates_team_id_fkey",
+      "definition": "true|FOREIGN KEY (team_id) REFERENCES rescue_teams(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_memberships.team_memberships_pkey",
+      "definition": "true|PRIMARY KEY (team_id, user_id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_memberships.team_memberships_team_id_fkey",
+      "definition": "true|FOREIGN KEY (team_id) REFERENCES rescue_teams(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_memberships.team_memberships_user_id_fkey",
+      "definition": "true|FOREIGN KEY (user_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "team_memberships.team_memberships_user_id_key",
+      "definition": "true|UNIQUE (user_id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_permissions.user_permissions_permission_fkey",
+      "definition": "true|FOREIGN KEY (permission) REFERENCES permissions(name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_permissions.user_permissions_pkey",
+      "definition": "true|PRIMARY KEY (user_id, permission)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_permissions.user_permissions_user_id_fkey",
+      "definition": "true|FOREIGN KEY (user_id) REFERENCES user_profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_check",
+      "definition": "true|CHECK (((role <> 'AUTHORITY'::text) OR ((department_id IS NOT NULL) AND (jurisdiction_id IS NOT NULL))))"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_cognito_sub_key",
+      "definition": "true|UNIQUE (cognito_sub)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_department_id_fkey",
+      "definition": "true|FOREIGN KEY (department_id) REFERENCES departments(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_email_key",
+      "definition": "true|UNIQUE (email)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_jurisdiction_id_fkey",
+      "definition": "true|FOREIGN KEY (jurisdiction_id) REFERENCES jurisdictions(id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_pkey",
+      "definition": "true|PRIMARY KEY (id)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_role_fkey",
+      "definition": "true|FOREIGN KEY (role) REFERENCES roles(name)"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_status_check",
+      "definition": "true|CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'SUSPENDED'::text, 'INACTIVE'::text])))"
+    },
+    {
+      "kind": "constraint",
+      "key": "user_profiles.user_profiles_supervisor_id_fkey",
+      "definition": "true|FOREIGN KEY (supervisor_id) REFERENCES user_profiles(id)"
+    },
+    {
+      "kind": "extension",
+      "key": "pgcrypto",
+      "definition": "public"
+    },
+    {
+      "kind": "extension",
+      "key": "postgis",
+      "definition": "public"
+    },
+    {
+      "kind": "function",
+      "key": "deny_audit_mutation()",
+      "definition": "CREATE OR REPLACE FUNCTION public.deny_audit_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$ BEGIN RAISE EXCEPTION 'Append-only record'; END $function$\n"
+    },
+    {
+      "kind": "index",
+      "key": "active_assignment_unique",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"incident_id\", \"team_id\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.uuid_ops\"], \"predicate\": \"(status <> ALL (ARRAY['COMPLETED'::text, 'DECLINED'::text, 'CANCELLED'::text]))\", \"collations\": [\"none\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "active_location_device",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"team_id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": \"active\", \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "analytics_exports_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"day\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.date_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "announcement_revisions_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.int8_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "announcements_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "assignment_deadlines_assignment_id_phase_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"assignment_id\", \"phase\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"none\", \"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "assignment_deadlines_due",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"due_at\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.timestamptz_ops\"], \"predicate\": \"(completed_at IS NULL)\", \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "assignment_deadlines_pending",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"assignment_id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": \"(completed_at IS NULL)\", \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "assignment_deadlines_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "assignments_team",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"team_id\", \"status\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"none\", \"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "audit_events_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.int8_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "categories_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"code\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "category_departments_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"category\", \"department_id\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.text_ops\", \"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "departments_name_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"name\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "departments_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "escalation_due",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"due_at\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.timestamptz_ops\"], \"predicate\": \"(completed_at IS NULL)\", \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "escalation_executions_incident_id_stage_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"incident_id\", \"stage\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.int4_ops\"], \"predicate\": null, \"collations\": [\"none\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "escalation_executions_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "escalation_policies_name_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"name\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "escalation_policies_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "history_incident_status",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"incident_id\", \"to_status\", \"created_at\"], \"options\": \"0 0 0\", \"keyCount\": 3, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.text_ops\", \"pg_catalog.timestamptz_ops\"], \"predicate\": null, \"collations\": [\"none\", \"pg_catalog.default\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "idempotency_keys_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"actor_id\", \"key\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"none\", \"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incident_assignments_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incident_departments_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"incident_id\", \"department_id\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incident_evidence_object_key_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"object_key\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incident_evidence_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incident_recent",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"created_at\"], \"options\": \"3\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.timestamptz_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incident_status_history_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.int8_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incident_updates_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incident_updates_recent",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"incident_id\", \"created_at\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.timestamptz_ops\"], \"predicate\": null, \"collations\": [\"none\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incidents_geo",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"gist\", \"unique\": false, \"columns\": [\"location\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"public.gist_geography_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incidents_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incidents_priority",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"severity\", \"status\", \"created_at\"], \"options\": \"0 0 0\", \"keyCount\": 3, \"opclasses\": [\"pg_catalog.text_ops\", \"pg_catalog.text_ops\", \"pg_catalog.timestamptz_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\", \"pg_catalog.default\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "incidents_reporter",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"reporter_id\", \"created_at\"], \"options\": \"0 3\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.timestamptz_ops\"], \"predicate\": null, \"collations\": [\"none\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "jurisdictions_geo",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"gist\", \"unique\": false, \"columns\": [\"boundary\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"public.gist_geometry_ops_2d\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "jurisdictions_name_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"name\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "jurisdictions_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "location_retention",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"received_at\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.timestamptz_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "location_sessions_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "notification_attempts_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "notification_jobs_dedupe_key_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"dedupe_key\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "notification_jobs_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "notification_provider",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"provider_id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": \"(provider_id IS NOT NULL)\", \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "oauth_states_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id_hash\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "organizations_name_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"name\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "organizations_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "outbox_events_dedupe_key_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"dedupe_key\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "outbox_events_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "outbox_pending",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": false, \"columns\": [\"next_attempt\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.timestamptz_ops\"], \"predicate\": \"(published_at IS NULL)\", \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "permissions_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"name\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "processed_events_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "rescue_teams_geo",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"gist\", \"unique\": false, \"columns\": [\"location\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"public.gist_geography_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "rescue_teams_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "resource_allocations_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "resources_geo",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"gist\", \"unique\": false, \"columns\": [\"location\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"public.gist_geography_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "resources_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "roles_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"name\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "route_cache_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"assignment_id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "runtime_heartbeats_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"name\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "schema_migrations_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"name\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "sessions_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id_hash\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "sms_delivery_receipts_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"provider_id\", \"outcome\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.text_ops\", \"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\", \"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "team_capabilities_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"team_id\", \"capability\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"none\", \"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "team_location_updates_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.int8_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "team_memberships_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"team_id\", \"user_id\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\", \"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "team_memberships_user_id_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"user_id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "user_permissions_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"user_id\", \"permission\"], \"options\": \"0 0\", \"keyCount\": 2, \"opclasses\": [\"pg_catalog.uuid_ops\", \"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"none\", \"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "user_profiles_cognito_sub_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"cognito_sub\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "user_profiles_email_key",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"email\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.text_ops\"], \"predicate\": null, \"collations\": [\"pg_catalog.default\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "index",
+      "key": "user_profiles_pkey",
+      "definition": "{\"ready\": true, \"valid\": true, \"method\": \"btree\", \"unique\": true, \"columns\": [\"id\"], \"options\": \"0\", \"keyCount\": 1, \"opclasses\": [\"pg_catalog.uuid_ops\"], \"predicate\": null, \"collations\": [\"none\"], \"nullsNotDistinct\": false}"
+    },
+    {
+      "kind": "relation",
+      "key": "analytics_exports",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "announcement_revisions",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "announcement_revisions_id_seq",
+      "definition": "S"
+    },
+    {
+      "kind": "relation",
+      "key": "announcements",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "assignment_deadlines",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "audit_events",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "audit_events_id_seq",
+      "definition": "S"
+    },
+    {
+      "kind": "relation",
+      "key": "categories",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "category_departments",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "departments",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "escalation_executions",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "escalation_policies",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "idempotency_keys",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "incident_assignments",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "incident_departments",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "incident_evidence",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "incident_status_history",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "incident_status_history_id_seq",
+      "definition": "S"
+    },
+    {
+      "kind": "relation",
+      "key": "incident_updates",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "incidents",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "jurisdictions",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "location_sessions",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "notification_attempts",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "notification_jobs",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "oauth_states",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "organizations",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "outbox_events",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "permissions",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "processed_events",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "rescue_teams",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "resource_allocations",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "resources",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "roles",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "route_cache",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "runtime_heartbeats",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "schema_migrations",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "sessions",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "sms_delivery_receipts",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "team_capabilities",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "team_location_updates",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "team_location_updates_id_seq",
+      "definition": "S"
+    },
+    {
+      "kind": "relation",
+      "key": "team_memberships",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "user_permissions",
+      "definition": "r"
+    },
+    {
+      "kind": "relation",
+      "key": "user_profiles",
+      "definition": "r"
+    },
+    {
+      "kind": "trigger",
+      "key": "announcement_revisions.immutable_announcement_revisions",
+      "definition": "O|CREATE TRIGGER immutable_announcement_revisions BEFORE DELETE OR UPDATE ON public.announcement_revisions FOR EACH ROW EXECUTE FUNCTION deny_audit_mutation()"
+    },
+    {
+      "kind": "trigger",
+      "key": "audit_events.immutable_audit",
+      "definition": "O|CREATE TRIGGER immutable_audit BEFORE DELETE OR UPDATE ON public.audit_events FOR EACH ROW EXECUTE FUNCTION deny_audit_mutation()"
+    },
+    {
+      "kind": "trigger",
+      "key": "incident_status_history.immutable_history",
+      "definition": "O|CREATE TRIGGER immutable_history BEFORE DELETE OR UPDATE ON public.incident_status_history FOR EACH ROW EXECUTE FUNCTION deny_audit_mutation()"
+    },
+    {
+      "kind": "trigger",
+      "key": "incident_updates.immutable_incident_updates",
+      "definition": "O|CREATE TRIGGER immutable_incident_updates BEFORE DELETE OR UPDATE ON public.incident_updates FOR EACH ROW EXECUTE FUNCTION deny_audit_mutation()"
+    }
+  ]
+}

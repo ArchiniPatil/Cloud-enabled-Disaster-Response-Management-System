@@ -6,21 +6,17 @@ For the current local-first release, start with [LOCAL_TEST_WALKTHROUGH.md](LOCA
 
 ## 1. Download the whole project
 
-[Download the ZIP](https://github.com/ArchiniPatil/Cloud-enabled-Disaster-Response-Management-System/archive/refs/heads/main.zip), then right-click it → **Extract All**. In VS Code, choose **File → Open Folder** and select the extracted folder that directly contains `package.json`, `apps`, `infra`, and this file. Do not open only `apps/web`, and do not run commands inside the ZIP.
+The current local repair package is **2026.11.17-local-repair**. RC1 and RC2 download branches remain unchanged. Existing RC2 users should use the guarded updater in [docs/LOCAL_REPAIR.md](docs/LOCAL_REPAIR.md) to preserve their database. Use its [project ZIP](https://raw.githubusercontent.com/ArchiniPatil/Cloud-enabled-Disaster-Response-Management-System/downloads/response-2026-11-17-local-repair/Response-2026.11.17-local-repair.zip) or [GitHub file page](https://github.com/ArchiniPatil/Cloud-enabled-Disaster-Response-Management-System/blob/downloads/response-2026-11-17-local-repair/Response-2026.11.17-local-repair.zip). The adjacent checksum and verification files identify the exact tested archive. These links become available only when the verified release is published.
 
-If the ZIP link fails, sign in to GitHub, open [the repository](https://github.com/ArchiniPatil/Cloud-enabled-Disaster-Response-Management-System), and choose **Code → Download ZIP**. Alternatively, install Git for Windows and run:
+Right-click the ZIP → **Extract All** into a fresh short path. In VS Code, choose **File → Open Folder** and select the inner `Response` folder containing `package.json`, `package-lock.json`, `apps`, `infra` and this file. Do not open only `apps/web`, and do not run commands inside the ZIP.
 
-```powershell
-git clone https://github.com/ArchiniPatil/Cloud-enabled-Disaster-Response-Management-System.git
-cd Cloud-enabled-Disaster-Response-Management-System
-code .
-```
+The download branch contains release artifacts. Do not use **Code → Download ZIP** on `main` or clone `main` as a substitute: the base commit does not include this release's Tasks 1–3 fixes. If direct download fails, use the file page's download control for `Response-2026.11.17-local-repair.zip`.
 
 Keep your old project folder and its local configuration/database volume until you have verified this version. The download deliberately excludes credentials, `node_modules`, build artifacts and local databases. Dependencies are restored by `npm ci`; private environment files are generated/configured on your computer.
 
 ## 2. Install prerequisites
 
-- [Node.js](https://nodejs.org/) 22 or newer, including npm.
+- [Node.js](https://nodejs.org/) 24 LTS recommended (Vite requires at least Node 22.12), including npm.
 - [VS Code](https://code.visualstudio.com/).
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) using **Linux containers**, running before setup. Complete Docker's Windows/WSL2 installation requirements if prompted. Application setup itself does not invoke Bash or require you to use a WSL terminal.
 - For AWS: [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) and your securely configured AWS profile.

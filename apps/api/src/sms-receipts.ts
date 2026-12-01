@@ -1,6 +1,10 @@
 import { gunzipSync } from "node:zlib";
 import { z } from "zod";
-import { transaction, type DB, audit } from "./db.js";
+import { config } from "./config.js";
+import { createReadinessCheck } from "./readiness.js";
+import { pool, transaction, type DB, audit } from "./db.js";
+
+const ready = createReadinessCheck(pool, () => config.READINESS_TIMEOUT_MS);
 
 // Only a restricted CloudWatch Logs subscription may invoke this Lambda.
 // Never store or log the destination phone or raw provider response.
@@ -68,6 +72,7 @@ export async function handler(event: { awslogs: { data: string } }) {
     .filter(Boolean);
   if (!allowed.includes(payload.logGroup))
     throw new Error("Unexpected delivery log source");
+  if (!(await ready())) throw new Error("Database unavailable");
   let accepted = 0;
   for (const e of payload.logEvents ?? []) {
     let input: unknown;

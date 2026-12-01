@@ -4,6 +4,7 @@ dist/
 .env.*
 !.env.example
 !.env.demo.example
+!.env.production.example
 cdk.out/
 playwright-report/
 test-results/
@@ -12,3 +13,5 @@ coverage/
 *.log
 
 .aws/
+downloads/*.zip
+downloads/*.sha256

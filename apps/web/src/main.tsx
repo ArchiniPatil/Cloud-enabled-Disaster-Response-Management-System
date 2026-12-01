@@ -1,3 +1,5 @@
+import { LocationSharing, useLocationSharing } from "./location-sharing";
+import { loadMapLibre } from "./maplibre";
 import { tokenColor, syncBrowserTheme } from "./visual-tokens";
 import { PresentationTable, StatusToasts } from "./ui-feedback";
 import React, {
@@ -64,6 +66,7 @@ import { useData } from "./hooks";
 import {
   ManagementPanels,
   ResourceConsole,
+  ScopedResourceEditor,
   EvidenceList,
   AccountScopeForm,
   OrganizationTeams,
@@ -218,7 +221,13 @@ function App() {
           </button>
         </div>
       )}
-      {!user ? <Landing /> : <Shell />}
+      {!user ? (
+        <Landing />
+      ) : (
+        <LocationSharing key={user.id}>
+          <Shell />
+        </LocationSharing>
+      )}
     </Session.Provider>
   );
 }
@@ -291,13 +300,34 @@ function Landing() {
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
                   >
-                    {["citizen", "authority", "rescuer", "admin"].map((r) => (
+                    {[
+                      ["citizen", "Citizen"],
+                      ["authority", "Authority — Medical / Ambulance"],
+                      ["rescuer", "Rescuer — Medic 01"],
+                      ["fire-authority", "Authority — Fire and Rescue"],
+                      ["fire-rescuer", "Rescuer — Fire 01"],
+                      [
+                        "pune-medical-authority",
+                        "Authority — Pune Medical exercise",
+                      ],
+                      ["pune-medical-rescuer", "Rescuer — Pune Medic 01"],
+                      ["pune-fire-authority", "Authority — Pune Fire exercise"],
+                      ["pune-fire-rescuer", "Rescuer — Pune Fire 01"],
+                      ["admin", "Admin"],
+                    ].map(([r, title]) => (
                       <option key={r} value={r}>
-                        {label(r)}
+                        {title}
                       </option>
                     ))}
                   </select>
                 </label>
+                <p className="muted">
+                  Medical and Fire authorities have separate department scopes.
+                  Original accounts cover the Mumbai exercise. Pune accounts
+                  require the explicit local repair and cover a separate
+                  fictional exercise area. Going on duty alone does not enable
+                  location sharing.
+                </p>
                 <ErrorBox message={error} />
                 <button className="primary full-width" disabled={busy}>
                   {busy ? "Signing in…" : "Continue with local account"}
@@ -438,6 +468,7 @@ function Shell() {
     links.push(["/metrics", "Operational metrics", <Activity size={19} />]);
   if (user!.role === "ADMIN")
     links.push(["/admin", "Administration", <Settings size={19} />]);
+  const showNavGroups = links.length > 6;
   return (
     <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
       <a href="#main-content" className="skip-link">
@@ -462,19 +493,19 @@ function Shell() {
             <PanelLeftClose size={20} />
           )}
         </button>
-        <div className="workspace-label">{label(user!.role)} workspace</div>
         <nav aria-label="Main navigation">
           {links.map(([to, title, icon], index) => (
             <React.Fragment key={to}>
-              {(index === 0 || to === "/announcements" || to === "/teams") && (
-                <span className="nav-group">
-                  {index === 0
-                    ? "Workspace"
-                    : to === "/announcements"
-                      ? "Community"
-                      : "Coordination"}
-                </span>
-              )}
+              {showNavGroups &&
+                (index === 0 || to === "/announcements" || to === "/teams") && (
+                  <span className="nav-group">
+                    {index === 0
+                      ? "Workspace"
+                      : to === "/announcements"
+                        ? "Community"
+                        : "Coordination"}
+                  </span>
+                )}
               <NavLink to={to} end={to === "/"} viewTransition title={title}>
                 {icon}
                 <span className="nav-text">{title}</span>
@@ -483,14 +514,6 @@ function Shell() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="support-note">
-            <ShieldCheck size={20} />
-            <p>
-              Coordination with care.
-              <br />
-              <span>Every action is accountable.</span>
-            </p>
-          </div>
           <NavLink
             to="/profile"
             viewTransition
@@ -510,7 +533,15 @@ function Shell() {
         <div className="topbar">
           <div className="workspace-path">
             <span className="workspace-dot" />
-            {label(user!.role)} workspace
+            <span className="workspace-context">
+              {currentLocation.pathname === "/"
+                ? "Overview"
+                : currentLocation.pathname.startsWith("/incidents/")
+                  ? "Incident"
+                  : (links.find(
+                      ([to]) => to === currentLocation.pathname,
+                    )?.[1] ?? "Workspace")}
+            </span>
             {currentLocation.pathname.split("/").filter(Boolean).length > 1 && (
               <span className="compact-breadcrumb">
                 {" "}
@@ -528,7 +559,7 @@ function Shell() {
               aria-label="Notifications"
               title="Open notification centre"
             >
-              <ArrowUpRight size={20} />
+              <Bell size={20} />
               {!!notifications.data?.unread && (
                 <span className="notification-count">
                   {notifications.data.unread}
@@ -583,17 +614,19 @@ function Shell() {
           </Routes>
         </main>
         <StatusToasts />
-        <footer className="app-footer">
-          <span>Cloud-enabled disaster coordination</span>
-          <span>Submission ≠ acceptance ≠ dispatch ≠ arrival</span>
-        </footer>
       </div>
     </div>
   );
 }
 function Dashboard() {
   const { user } = useContext(Session);
-  return <OperationalDashboard role={user!.role} />;
+  return (
+    <OperationalDashboard
+      role={user!.role}
+      departmentId={user!.department_id}
+      jurisdictionId={user!.jurisdiction_id}
+    />
+  );
 }
 function EmergencyFallback() {
   const { data } = useData("/auth/config");
@@ -616,7 +649,14 @@ function EmergencyFallback() {
 }
 function Reports() {
   const { user } = useContext(Session);
-  return <OperationalDashboard role={user!.role} queueOnly />;
+  return (
+    <OperationalDashboard
+      role={user!.role}
+      departmentId={user!.department_id}
+      jurisdictionId={user!.jurisdiction_id}
+      queueOnly
+    />
+  );
 }
 function ReportForm() {
   const { user } = useContext(Session);
@@ -954,10 +994,13 @@ function IncidentDetail() {
     [assignmentAction, setAssignmentAction] = useState<{
       id: string;
       status: string;
+      incident?: boolean;
     } | null>(null),
     [outcome, setOutcome] = useState(""),
     [supplement, setSupplement] = useState("");
-  const dispatcher = ["ADMIN", "AUTHORITY"].includes(user!.role);
+  const dispatcher =
+    user!.role === "ADMIN" ||
+    (user!.role === "AUTHORITY" && user!.permissions.includes("DISPATCH"));
   useEffect(() => {
     if (realtime === "poll") {
       setLive("Updates every 5 seconds");
@@ -992,12 +1035,17 @@ function IncidentDetail() {
       await post(path, body, crypto.randomUUID());
       if (
         path.startsWith("/assignments/") &&
-        (body as { status?: string }).status === "DECLINED"
+        user!.role === "RESCUER" &&
+        ["DECLINED", "CANCELLED"].includes(
+          (body as { status?: string }).status ?? "",
+        )
       ) {
         navigate("/");
         return;
       }
       await reload();
+      setEligible([]);
+      setTeam("");
       await tracking.reload();
       setAssignmentAction(null);
       setOutcome("");
@@ -1089,9 +1137,7 @@ function IncidentDetail() {
             </div>
             {dispatcher && (
               <div className="button-row">
-                {["SUBMITTED", "REOPENED", "NEEDS_VERIFICATION"].includes(
-                  i.status,
-                ) && (
+                {i.allowed_statuses?.includes("ACKNOWLEDGED") && (
                   <button
                     className="primary"
                     disabled={busy}
@@ -1102,13 +1148,15 @@ function IncidentDetail() {
                     Acknowledge
                   </button>
                 )}
-                <button
-                  disabled={busy}
-                  onClick={() => act(`/incidents/${id}/escalate`, {})}
-                >
-                  Escalate for review
-                </button>
-                {i.status === "SUBMITTED" && (
+                {i.can_escalate && (
+                  <button
+                    disabled={busy}
+                    onClick={() => act(`/incidents/${id}/escalate`, {})}
+                  >
+                    Escalate for review
+                  </button>
+                )}
+                {i.allowed_statuses?.includes("NEEDS_VERIFICATION") && (
                   <button
                     onClick={() =>
                       act(`/incidents/${id}/status`, {
@@ -1119,7 +1167,7 @@ function IncidentDetail() {
                     Needs verification
                   </button>
                 )}
-                {["SUBMITTED", "NEEDS_VERIFICATION"].includes(i.status) && (
+                {i.allowed_statuses?.includes("DUPLICATE") && (
                   <button
                     onClick={() =>
                       act(`/incidents/${id}/status`, {
@@ -1131,12 +1179,25 @@ function IncidentDetail() {
                     Flag duplicate
                   </button>
                 )}
-                {[
-                  "RESOLVED",
-                  "DUPLICATE",
-                  "CANCELLED",
-                  "UNABLE_TO_RESPOND",
-                ].includes(i.status) && (
+                {["CANCELLED", "UNABLE_TO_RESPOND", "RESOLVED"]
+                  .filter((s) => i.allowed_statuses?.includes(s))
+                  .map((s) => (
+                    <button
+                      key={s}
+                      disabled={busy}
+                      onClick={() => {
+                        setAssignmentAction({
+                          id: i.id,
+                          status: s,
+                          incident: true,
+                        });
+                        setOutcome("");
+                      }}
+                    >
+                      {label(s)}
+                    </button>
+                  ))}
+                {i.allowed_statuses?.includes("REOPENED") && (
                   <button
                     onClick={() =>
                       act(`/incidents/${id}/status`, { status: "REOPENED" })
@@ -1179,108 +1240,80 @@ function IncidentDetail() {
                   </p>
                 )}
                 <div className="button-row">
-                  {user!.role === "RESCUER" &&
-                    (
-                      {
-                        OFFERED: ["ACCEPTED", "DECLINED"],
-                        DISPATCHED: ["EN_ROUTE"],
-                        EN_ROUTE: ["ARRIVED"],
-                        ARRIVED: ["IN_PROGRESS"],
-                        IN_PROGRESS: ["COMPLETED"],
-                      } as Record<string, string[]>
-                    )[a.status]?.map((s) => (
-                      <button
-                        key={s}
-                        disabled={busy}
-                        onClick={() =>
-                          ["DECLINED", "COMPLETED"].includes(s)
-                            ? (setAssignmentAction({ id: a.id, status: s }),
-                              setOutcome(""))
-                            : act(`/assignments/${a.id}/status`, { status: s })
-                        }
-                      >
-                        {label(s)}
-                      </button>
-                    ))}
-                  {dispatcher && a.status === "ACCEPTED" && (
+                  {a.allowed_actions?.map((s: string) => (
                     <button
-                      className="primary"
+                      key={s}
                       disabled={busy}
                       onClick={() =>
-                        act(`/assignments/${a.id}/status`, {
-                          status: "DISPATCHED",
-                        })
+                        ["DECLINED", "COMPLETED", "CANCELLED"].includes(s)
+                          ? (setAssignmentAction({ id: a.id, status: s }),
+                            setOutcome(""))
+                          : act(`/assignments/${a.id}/status`, { status: s })
                       }
                     >
-                      Authorize dispatch
+                      {s === "DISPATCHED"
+                        ? "Authorize dispatch"
+                        : s === "CANCELLED"
+                          ? user!.role === "RESCUER"
+                            ? "Unable to respond"
+                            : "Cancel assignment"
+                          : label(s)}
                     </button>
+                  ))}
+                  {a.deadline_at && (
+                    <small>
+                      Next review deadline:{" "}
+                      {new Date(a.deadline_at).toLocaleString()}
+                    </small>
                   )}
-                  {dispatcher &&
-                    ["OFFERED", "ACCEPTED", "DISPATCHED", "EN_ROUTE"].includes(
-                      a.status,
-                    ) && (
-                      <button
-                        disabled={busy}
-                        onClick={() => (
-                          setAssignmentAction({
-                            id: a.id,
-                            status: "CANCELLED",
-                          }),
-                          setOutcome("")
-                        )}
-                      >
-                        Cancel assignment
-                      </button>
-                    )}
                 </div>
               </div>
             ))}
-            {dispatcher &&
-              !["RESOLVED", "CANCELLED", "DUPLICATE"].includes(i.status) && (
-                <div className="assignment-form">
-                  <button
-                    onClick={async () => {
-                      try {
-                        const r = await api(`/incidents/${id}/eligible-teams`);
-                        setEligible(r.items);
-                        if (!r.items.length)
-                          setActionError(
-                            "No eligible team within 25 km. Check duty, fresh location, capability and capacity.",
-                          );
-                      } catch (e) {
-                        setActionError((e as Error).message);
+            {i.can_assign && (
+              <div className="assignment-form">
+                <button
+                  onClick={async () => {
+                    try {
+                      const r = await api(`/incidents/${id}/eligible-teams`);
+                      setEligible(r.items);
+                      if (!r.items.length)
+                        setActionError(
+                          "No eligible team within 25 km. Check duty, fresh location, capability and capacity.",
+                        );
+                    } catch (e) {
+                      setActionError((e as Error).message);
+                    }
+                  }}
+                >
+                  Find eligible teams
+                </button>
+                {eligible.length > 0 && (
+                  <>
+                    <select
+                      aria-label="Eligible team"
+                      value={team}
+                      onChange={(e) => setTeam(e.target.value)}
+                    >
+                      <option value="">Select a team</option>
+                      {eligible.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} · {(t.distance_m / 1000).toFixed(1)} km
+                          straight-line
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      disabled={!team || busy}
+                      onClick={() =>
+                        act("/assignments", { incidentId: id, teamId: team })
                       }
-                    }}
-                  >
-                    Find eligible teams
-                  </button>
-                  {eligible.length > 0 && (
-                    <>
-                      <select
-                        aria-label="Eligible team"
-                        value={team}
-                        onChange={(e) => setTeam(e.target.value)}
-                      >
-                        <option value="">Select a team</option>
-                        {eligible.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name} · {(t.distance_m / 1000).toFixed(1)} km
-                            straight-line
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        disabled={!team || busy}
-                        onClick={() =>
-                          act("/assignments", { incidentId: id, teamId: team })
-                        }
-                      >
-                        Offer assignment
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+                    >
+                      Offer assignment
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
           {assignmentAction && (
             <form
@@ -1288,10 +1321,13 @@ function IncidentDetail() {
               aria-label="Assignment outcome"
               onSubmit={(e) => {
                 e.preventDefault();
-                void act(`/assignments/${assignmentAction.id}/status`, {
-                  status: assignmentAction.status,
-                  note: outcome,
-                });
+                void act(
+                  `/${assignmentAction.incident ? "incidents" : "assignments"}/${assignmentAction.id}/status`,
+                  {
+                    status: assignmentAction.status,
+                    note: outcome,
+                  },
+                );
               }}
             >
               <h2>
@@ -1370,7 +1406,18 @@ function IncidentDetail() {
             )}
           </section>
           <EvidenceList items={i.evidence ?? []} />
-          {dispatcher && <ResourceConsole incidentId={id!} />}
+          {(dispatcher || user!.role === "RESCUER") && (
+            <ResourceConsole
+              incidentId={id!}
+              dispatcher={dispatcher}
+              closed={[
+                "RESOLVED",
+                "CANCELLED",
+                "DUPLICATE",
+                "UNABLE_TO_RESPOND",
+              ].includes(i.status)}
+            />
+          )}
           <Tracking data={tracking.data} error={tracking.error} />
         </section>
         <aside>
@@ -1410,7 +1457,7 @@ function Tracking({ data, error }: { data: any; error: string }) {
       cancelled = false;
     api("/locations/map/style")
       .then(async (style) => {
-        const maplibregl = await import("maplibre-gl");
+        const maplibregl = await loadMapLibre();
         if (cancelled || !node.current) return;
         map = new maplibregl.Map({
           container: node.current,
@@ -1469,7 +1516,9 @@ function Tracking({ data, error }: { data: any; error: string }) {
               error
                 ? "UNAVAILABLE"
                 : t.location_at
-                  ? locationState(t.location_at, t.accuracy)
+                  ? t.tracking === "STALE"
+                    ? "STALE"
+                    : locationState(t.location_at, t.accuracy ?? 0)
                   : "UNAVAILABLE"
             }
           />
@@ -1486,8 +1535,10 @@ function Tracking({ data, error }: { data: any; error: string }) {
             {t.route &&
             !error &&
             t.location_at &&
-            locationState(t.location_at, t.accuracy) === "LIVE"
-              ? `${(t.route.distance_m / 1000).toFixed(1)} km by road · ${etaLabel(t.route.duration_s)}`
+            (t.tracking === "STALE"
+              ? "STALE"
+              : locationState(t.location_at, t.accuracy ?? 0)) === "LIVE"
+              ? `${t.route.distance_m != null ? (t.route.distance_m / 1000).toFixed(1) + " km by road · " : ""}${etaLabel(t.route.duration_s)}`
               : `${t.straight_line_m != null ? (t.straight_line_m / 1000).toFixed(1) + " km straight-line · " : ""}ETA unavailable`}
           </p>
         </div>
@@ -1508,8 +1559,11 @@ function ReviewTools({ id }: { id: string }) {
             <strong>Stage {e.stage + 1}</strong>
             <br />
             <small>
-              {e.outcome ??
-                `Scheduled ${new Date(e.due_at).toLocaleTimeString()}`}
+              {e.outcome ?? `Scheduled ${new Date(e.due_at).toLocaleString()}`}
+              {e.radius_m ? ` · ${(e.radius_m / 1000).toFixed(1)} km` : ""}
+              {e.completed_at
+                ? ` · ${new Date(e.completed_at).toLocaleString()}`
+                : ""}
             </small>
           </p>
         ))}
@@ -1536,70 +1590,13 @@ function Teams() {
   const { user } = useContext(Session),
     teams = useData("/teams"),
     resources = useData("/resources");
-  const [error, setError] = useState(""),
-    [sharing, setSharing] = useState(false);
-  const watcher = useRef<number | null>(null),
-    sharingSession = useRef<string | null>(null);
-  async function stop() {
-    if (watcher.current !== null)
-      navigator.geolocation.clearWatch(watcher.current);
-    watcher.current = null;
-    setSharing(false);
-    if (sharingSession.current) {
-      try {
-        await api(`/locations/sessions/${sharingSession.current}`, {
-          method: "DELETE",
-        });
-      } catch {
-        /* Backend expires the session even if offline. */
-      }
-      sharingSession.current = null;
-    }
-  }
-  useEffect(
-    () => () => {
-      void stop();
-    },
-    [],
-  );
+  const [error, setError] = useState("");
+  const sharing = useLocationSharing();
   async function duty(id: string, availability: string) {
     try {
-      if (availability !== "AVAILABLE") await stop();
+      if (availability !== "AVAILABLE") await sharing.stop();
       await post(`/teams/${id}/duty`, { availability });
       await teams.reload();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-  async function start(teamId: string) {
-    setError("");
-    try {
-      const s = await post("/locations/sessions", { teamId });
-      sharingSession.current = s.id;
-      watcher.current = navigator.geolocation.watchPosition(
-        async (p) => {
-          try {
-            await post("/locations/updates", {
-              sessionId: s.id,
-              latitude: p.coords.latitude,
-              longitude: p.coords.longitude,
-              accuracy: p.coords.accuracy,
-              observedAt: new Date(p.timestamp).toISOString(),
-            });
-            setSharing(true);
-          } catch (e) {
-            setError((e as Error).message);
-            await stop();
-          }
-        },
-        () => {
-          setError(
-            "Location permission denied or GPS unavailable. Sharing stopped.",
-          );
-          void stop();
-        },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
-      );
     } catch (e) {
       setError((e as Error).message);
     }
@@ -1611,13 +1608,6 @@ function Teams() {
         description="Duty, location sharing and assignment acceptance are separate decisions."
       />
       <ErrorBox message={error || teams.error || resources.error} />
-      {sharing && (
-        <div className="notice success">
-          <Radio size={20} />
-          Your device is sharing operational location.{" "}
-          <button onClick={stop}>Stop sharing</button>
-        </div>
-      )}
       <div className="two-columns">
         {teams.data?.items.map((t: any) => (
           <section className="panel" key={t.id}>
@@ -1633,34 +1623,37 @@ function Teams() {
               <br />
               {t.vehicle}
             </p>
-            <div className="button-row">
-              <button
-                onClick={() =>
-                  duty(
-                    t.id,
-                    t.availability === "AVAILABLE" ? "OFF_DUTY" : "AVAILABLE",
-                  )
-                }
-              >
-                {t.availability === "AVAILABLE" ? "End duty" : "Start duty"}
-              </button>
-              {user!.role === "RESCUER" && t.availability === "AVAILABLE" && (
+            {(user!.role !== "AUTHORITY" ||
+              user!.permissions.includes("DISPATCH")) && (
+              <div className="button-row">
                 <button
-                  disabled={sharing}
-                  className="primary"
-                  onClick={() => start(t.id)}
+                  onClick={() =>
+                    duty(
+                      t.id,
+                      t.availability === "AVAILABLE" ? "OFF_DUTY" : "AVAILABLE",
+                    )
+                  }
                 >
-                  <LocateFixed size={17} />
-                  Share device location
+                  {t.availability === "AVAILABLE" ? "End duty" : "Start duty"}
                 </button>
-              )}
-              <button onClick={() => duty(t.id, "UNAVAILABLE")}>
-                Mark unavailable
-              </button>
-            </div>
+                {user!.role === "RESCUER" && t.availability === "AVAILABLE" && (
+                  <button
+                    disabled={sharing.active || sharing.busy}
+                    className="primary"
+                    onClick={() => sharing.start(t.id)}
+                  >
+                    <LocateFixed size={17} />
+                    Share device location
+                  </button>
+                )}
+                <button onClick={() => duty(t.id, "UNAVAILABLE")}>
+                  Mark unavailable
+                </button>
+              </div>
+            )}
             <small>
-              Only share when on duty. Leaving this screen stops this device’s
-              sharing session.
+              Only share when on duty. Sharing continues across pages in this
+              tab until you stop, end duty or sign out.
             </small>
           </section>
         ))}
@@ -1668,6 +1661,13 @@ function Teams() {
       <div className="section-heading">
         <h2>Resource inventory</h2>
       </div>
+      {user!.role === "AUTHORITY" && user!.permissions.includes("DISPATCH") && (
+        <ScopedResourceEditor
+          departmentId={user!.department_id!}
+          jurisdictionId={user!.jurisdiction_id!}
+          onChange={resources.reload}
+        />
+      )}
       <div className="panel table-wrap">
         <PresentationTable>
           <thead>
@@ -2044,6 +2044,7 @@ function Profile() {
           <button
             onClick={async () => {
               try {
+                window.dispatchEvent(new Event("response:stop-sharing"));
                 const r = await post("/auth/logout");
                 await refresh();
                 navigate("/");
@@ -2106,7 +2107,7 @@ function Admin() {
     }
   }
   return (
-    <>
+    <div className="admin-page">
       <PageHead
         title="Administration"
         description="Controlled provisioning, operational configuration and an append-only audit trail."
@@ -2288,6 +2289,13 @@ function Admin() {
                     body: JSON.stringify({
                       radii: String(f.get("radii")).split(",").map(Number),
                       delays: String(f.get("delays")).split(",").map(Number),
+                      offerTimeoutSeconds: Number(f.get("offerTimeoutSeconds")),
+                      dispatchTimeoutSeconds: Number(
+                        f.get("dispatchTimeoutSeconds"),
+                      ),
+                      progressTimeoutSeconds: Number(
+                        f.get("progressTimeoutSeconds"),
+                      ),
                     }),
                   });
                   setMessage("Policy updated");
@@ -2309,6 +2317,19 @@ function Admin() {
                   defaultValue={p.delays_seconds.join(",")}
                 />
               </label>
+              {(["offer", "dispatch", "progress"] as const).map((kind) => (
+                <label key={kind}>
+                  {label(kind)} deadline (seconds)
+                  <input
+                    name={`${kind}TimeoutSeconds`}
+                    type="number"
+                    min={10}
+                    max={86400}
+                    defaultValue={p[`${kind}_timeout_seconds`]}
+                    required
+                  />
+                </label>
+              ))}
               <button>Save policy</button>
             </form>
           ))}
@@ -2365,7 +2386,7 @@ function Admin() {
             ))}
         </div>
       )}
-    </>
+    </div>
   );
 }
 function AdminTeam({

@@ -16,10 +16,19 @@ This is a presentation/interaction update to the existing React/TypeScript appli
 | Admin forms, organizations/teams, evidence list, inventory, notification attempts | `management.tsx` |
 | Shared PageHead, Badge, Empty and ErrorBox | `main.tsx`; dashboard has a local badge renderer |
 | Card/panel, stat strip, pills, tables, form, banner, empty/error/loading patterns | `styles.css` (existing structure), `operations.css` (responsive component presentation) |
-| Palette/type/spacing/motion definitions | `tokens.css` (single colour source) |
-| Third-party map controls/layout | `maplibre-gl/dist/maplibre-gl.css`; application overrides use tokens |
+| Palette/type/spacing/motion definitions                                           | `tokens.css` (single colour source)                                                     |
+| Third-party map controls/layout                                                   | `maplibre-gl/dist/maplibre-gl.css`; application overrides use tokens                    |
 
-The three implementation stages were tokens/sign-in, shell, then shared page patterns. Build and existing tests were run after each stage. Final validation also covers the new keyboard/navigation/table/theme behaviour; see `docs/TESTING.md`.
+The visual work is intentionally split into a foundation pass and a declutter pass. Build and existing tests were run after each stage. Final validation also covers the keyboard/navigation/table/theme behaviour and the role-specific overview/inbox split; see `docs/TESTING.md`.
+
+### Declutter pass verification — 25 November 2026
+
+- PASS — `npm run typecheck`
+- PASS — `npm run lint`
+- PASS — `npm run build` (web, API, worker and migration bundles)
+- PASS — 107 database-independent regression tests (`configuration`, `readiness-timeout`, `local-access-metadata`, `domain`)
+- NOT RUN — database-backed unit/integration suites and browser workflows; PostgreSQL was not running in this workspace (`ECONNREFUSED 127.0.0.1:5432` during migration/setup).
+- NOT RUN — AWS, Cognito, live maps/routing, external notifications and native Windows browser verification.
 
 ## Tokens
 
@@ -50,15 +59,17 @@ Normal Cognito actions retain their URLs. Missing configuration uses a short inl
 
 Desktop navigation uses unique Lucide icons, quiet groups, a filled active state and an inset marker. Collapse is remembered in `localStorage` under `response:sidebar-collapsed`; storage failure is harmless. Collapsed links retain accessible names, hover/focus labels and native title tooltips. Mobile uses a horizontally scrollable bottom bar with labels; all destinations remain reachable.
 
-The top bar contains role context, optional deep breadcrumb, existing dashboard refresh (rendered through a portal), notifications and keyboard help. It does not duplicate the H1. The notification popover uses the existing fetched notification data and never acknowledges a message. The original Notifications link is preserved separately. Native `<details>` handles keyboard disclosure; Escape/outside click closes it.
+The top bar contains the current page context, optional deep breadcrumb, existing dashboard refresh (rendered through a portal), notifications and keyboard help. It does not repeat a role label, workspace tagline or page H1. Roles with five or fewer destinations use one compact navigation list; longer operational/admin navigation keeps only the useful Workspace/Community/Coordination group labels. The notification popover uses the existing fetched notification data and never acknowledges a message. The original Notifications link is preserved separately. Native `<details>` handles keyboard disclosure; Escape/outside click closes it.
 
 NavLink's `viewTransition` uses React Router's existing View Transitions integration with ordinary navigation fallback. Reduced motion disables transition animation. Keyboard shortcuts (`g` then `i`, `/`, `?`) are presentation-only, ignore form inputs/modifiers and use the existing routes. The native dialog provides focus containment/Escape and returns focus to its trigger.
 
 ### Data and state
 
-Stats are a single divided strip. Counts derive solely from backend values and animate briefly; screen readers get the actual target count. Critical emphasis applies only when the value is positive. No fabricated sparklines/trends are shown because the summary endpoint has no historical series.
+The overview has one clear job per role: citizens get the emergency action and latest three reports; responders get duty/unit context and current assignment offers; authorities get a compact needs-attention list; admins get compact incident context plus service oversight. The complete queue, map and activity feed live under Incident inbox (or My reports) only. Counts derive solely from backend values; zero-valued summary items are hidden on overviews and screen readers get the actual target count. Critical emphasis applies only when the value is positive. No fabricated sparklines/trends are shown because the summary endpoint has no historical series.
 
-Service oversight shows six actual configuration/backlog values with a computed attention count. “Configured” does not mean provider connectivity was verified; the persistent footnote explains this. Test-mode identity/transport and missing evidence/maps require configuration review, not an invented outage.
+Service oversight shows a compact attention count with six actual configuration/backlog values behind a native disclosure. “Configured” does not mean provider connectivity was verified. Test-mode identity/transport and missing evidence/maps require configuration review, not an invented outage.
+
+Advanced inbox filters are behind a Filters disclosure with an active-count summary. Removable filter chips remain visible after selection, and role-specific filter state is remembered in local storage without changing server-side authorization or query semantics. Unit/service details are progressively disclosed; emergency notices and unavailable integration messages remain visible where they are operationally important.
 
 Use skeletons only while awaiting data. Inline retry errors name the failed view, retain the backend message, expose busy state, and restore focus to the retry or main region. Existing inline errors/confirmations remain authoritative. The toast observer mirrors existing success/error notices with generic text, does not repeat personal data, never sends requests and keeps at most three dismissible notices.
 
@@ -77,13 +88,13 @@ Keep existing top-aligned labels, required fields, backend validation and confir
 - `tokens.css`: warm light/dark colour pairs, type/spacing/radius/elevation/motion tokens.
 - `styles.css`: existing structural rules now reference tokens instead of legacy colour literals.
 - `operations.css`: entry, shell, dashboard, form/table/map, mobile, state and motion styling.
-- `main.tsx`: entry structure, disclosure, emergency icon/strip, shell controls and presentation wrappers; existing handlers/routes retained.
+- `main.tsx`: entry structure, disclosure, emergency icon/strip, compact shell navigation and presentation wrappers; existing handlers/routes retained.
 - `presentation.tsx`: labelled, pausable illustrative response sequence.
 - `shell-interactions.tsx`: sidebar preference, notification preview, keyboard shortcut dialog.
 - `ui-feedback.tsx`: count/refresh feedback, retries, visible-row table sorting and passive toast presentation.
-- `dashboard.tsx`: service grid, stat strip, skeletons, retry feedback and existing refresh control in top bar.
+- `dashboard.tsx`: role-specific overview summaries, compact incident lists, inbox-only queue controls, filter persistence/chips, service/unit disclosures, skeletons, retry feedback and existing refresh control in top bar.
 - `metrics.tsx`: shared sortable table presentation.
-- `visual-tokens.ts`, map components: resolve marker colours from tokens; same provider/data logic.
+- `visual-tokens.ts`, map components: resolve marker colours from tokens; same provider/data logic. Unavailable map details are limited to administrators; operational roles retain a neutral fallback to the authorized list and coordinates.
 - `tests/browser/design.spec.ts`: presentation interaction, sorting and responsive theme/contrast checks. `playwright.config.ts` uses existing test-mode limits for the expanded automation; the original workflow test waits for its saved-update form to finish before checking saved text.
 - `scripts/doctor-local.mjs`, `package.json`: read-only local setup diagnostics; no service mutations.
 - `LOCAL_TEST_WALKTHROUGH.md`, `START_HERE.md`, status/testing docs: Windows startup and reproducible four-role sample exercise.

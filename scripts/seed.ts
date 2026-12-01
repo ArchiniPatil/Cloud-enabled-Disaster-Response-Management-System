@@ -169,8 +169,57 @@ await transaction(async (db) => {
       "INSERT INTO resources(name,type,department_id,team_id,quantity,jurisdiction_id) VALUES('Demo medical kits','MEDICAL_KIT',$1,$2,10,$3)",
       [deps["Medical / Ambulance"], team.id, jurisdiction],
     );
+  // Independent, fictional Fire exercise; preserve the original Medical scope.
+  // Existing records are not reset, and no duty/GPS/session state is fabricated.
+  const fireJurisdiction = (
+    await db.query(
+      "INSERT INTO jurisdictions(name,boundary) VALUES('Fictional fire exercise area (Mumbai coordinates)',ST_Multi(ST_MakeEnvelope(72.7,18.8,73.1,19.4,4326))) ON CONFLICT(name) DO UPDATE SET name=excluded.name RETURNING id",
+    )
+  ).rows[0].id;
+  const fireUsers: Record<string, string> = {};
+  for (const [alias, role, name] of [
+    ["fire-authority", "AUTHORITY", "Fire coordinator — Demo"],
+    ["fire-rescuer", "RESCUER", "Fire responder — Demo"],
+  ]) {
+    fireUsers[role] = (
+      await db.query(
+        "INSERT INTO user_profiles(cognito_sub,email,name,role,department_id,jurisdiction_id) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id",
+        [
+          `demo:${alias}`,
+          `${alias}@demo.invalid`,
+          name,
+          role,
+          deps["Fire and Rescue"],
+          fireJurisdiction,
+        ],
+      )
+    ).rows[0].id;
+  }
+  for (const p of ["DISPATCH", "ANNOUNCE"])
+    await db.query(
+      "INSERT INTO user_permissions VALUES($1,$2) ON CONFLICT DO NOTHING",
+      [fireUsers.AUTHORITY, p],
+    );
+  let fireTeam = (
+    await db.query("SELECT id FROM rescue_teams WHERE name='Fire 01 — Demo'")
+  ).rows[0];
+  if (!fireTeam)
+    fireTeam = (
+      await db.query(
+        "INSERT INTO rescue_teams(name,organization_id,department_id,jurisdiction_id,vehicle) VALUES('Fire 01 — Demo',$1,$2,$3,'Fictional training fire vehicle') RETURNING id",
+        [org, deps["Fire and Rescue"], fireJurisdiction],
+      )
+    ).rows[0];
+  await db.query(
+    "INSERT INTO team_memberships VALUES($1,$2) ON CONFLICT DO NOTHING",
+    [fireTeam.id, fireUsers.RESCUER],
+  );
+  await db.query(
+    "INSERT INTO team_capabilities VALUES($1,'FIRE',NULL) ON CONFLICT DO NOTHING",
+    [fireTeam.id],
+  );
 });
 console.log(
-  "Demo catalog and four labeled local identities prepared. No live incidents or locations fabricated.",
+  "Demo catalog and six labeled local identities prepared. Medical and Fire scopes are separate. No live incidents or locations fabricated.",
 );
 await pool.end();

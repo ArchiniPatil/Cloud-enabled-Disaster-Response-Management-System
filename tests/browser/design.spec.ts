@@ -23,6 +23,7 @@ test("navigation preferences, keyboard guide and notification preview remain usa
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
+  await page.getByRole("link", { name: "Incident inbox", exact: true }).click();
   await page.keyboard.press("/");
   await expect(
     page.getByRole("textbox", { name: "Search incident ID or location" }),

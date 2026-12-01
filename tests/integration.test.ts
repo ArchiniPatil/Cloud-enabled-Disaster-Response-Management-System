@@ -100,6 +100,49 @@ afterAll(async () => {
   await pool.end();
 });
 describe("real PostGIS API workflow and security boundaries", () => {
+  it("allows legitimate local demo authentication", async () => {
+    await request(app)
+      .post("/api/v1/auth/demo")
+      .set("Host", "localhost:4000")
+      .set("Origin", origin)
+      .send({ email: "citizen@demo.invalid" })
+      .expect(200);
+  });
+  it("blocks demo login with an untrusted Host", async () => {
+    await request(app)
+      .post("/api/v1/auth/demo")
+      .set("Host", "attacker.example")
+      .set("Origin", origin)
+      .send({ email: "admin@demo.invalid" })
+      .expect(403);
+  });
+  it("blocks demo login with an untrusted Origin", async () => {
+    await request(app)
+      .post("/api/v1/auth/demo")
+      .set("Origin", "https://attacker.example")
+      .send({ email: "admin@demo.invalid" })
+      .expect(403);
+  });
+  it("blocks spoofed forwarding headers on demo login", async () => {
+    await request(app)
+      .post("/api/v1/auth/demo")
+      .set("Origin", origin)
+      .set("X-Forwarded-For", "127.0.0.1")
+      .send({ email: "admin@demo.invalid" })
+      .expect(403);
+  });
+  it("blocks reuse of an existing Admin cookie with an untrusted Host", async () => {
+    await admin.agent
+      .get("/api/v1/auth/me")
+      .set("Host", "attacker.example")
+      .expect(403);
+  });
+  it("blocks reuse of an existing Admin cookie through forwarded headers", async () => {
+    await admin.agent
+      .get("/api/v1/auth/me")
+      .set("X-Forwarded-Host", "localhost:5173")
+      .expect(403);
+  });
   it("limits the production-style runtime database role to DML without audit mutation", async () => {
     const password = randomUUID() + randomUUID();
     const spy = vi
@@ -684,7 +727,7 @@ describe("real PostGIS API workflow and security boundaries", () => {
   });
   it("returns unavailable readiness on database failure without exposing details", async () => {
     const spy = vi
-      .spyOn(pool, "query")
+      .spyOn(pool, "connect")
       .mockRejectedValueOnce(
         new Error("sensitive connection details") as never,
       );
@@ -774,6 +817,7 @@ describe("real PostGIS API workflow and security boundaries", () => {
         .set("Origin", origin)
         .send({ email: "admin@demo.invalid" })
         .expect(404);
+      await admin.agent.get("/api/v1/auth/me").expect(401);
     } finally {
       Object.assign(config, old);
     }

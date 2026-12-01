@@ -6,6 +6,9 @@ import {
   canTransition,
   statuses,
   terminalAssignments,
+  terminalIncidents,
+  assignmentActions,
+  transitions,
 } from "../../../packages/core/src/domain.js";
 import { pool, transaction, audit, outbox, type DB } from "./db.js";
 import { fail, requireRole, permission, page, type User } from "./http.js";
@@ -22,6 +25,14 @@ import {
   assignedSQL,
   overdueSQL,
 } from "./incident-query.js";
+import {
+  scheduleDeadline,
+  assignmentNotice,
+  finishAssignment,
+  closeSchedules,
+  cancelAssignment,
+  scheduleReview,
+} from "./workflow.js";
 export const incidentRouter = Router();
 const uuid = z.string().uuid();
 export async function recordTransition(
@@ -211,8 +222,17 @@ incidentRouter.get("/:id", async (req, res) =>
       ).rows;
       const assignments = (
         await db.query(
-          "SELECT a.id,a.team_id,t.name,d.name department,a.status,a.updated_at FROM incident_assignments a JOIN rescue_teams t ON t.id=a.team_id JOIN departments d ON d.id=t.department_id WHERE a.incident_id=$1 ORDER BY a.created_at",
-          [i.id],
+          `SELECT a.id,a.team_id,t.name,t.availability,d.name department,a.status,a.updated_at,a.created_at,a.outcome_note,
+          (SELECT due_at FROM assignment_deadlines ad WHERE ad.assignment_id=a.id AND ad.completed_at IS NULL) deadline_at,
+          ($2='ADMIN' OR ($2='AUTHORITY' AND t.department_id=$3 AND t.jurisdiction_id=$4) OR ($2='RESCUER' AND EXISTS(SELECT 1 FROM team_memberships m WHERE m.team_id=t.id AND m.user_id=$5))) can_act
+          FROM incident_assignments a JOIN rescue_teams t ON t.id=a.team_id JOIN departments d ON d.id=t.department_id WHERE a.incident_id=$1 ORDER BY a.created_at`,
+          [
+            i.id,
+            req.user.role,
+            req.user.department_id,
+            req.user.jurisdiction_id,
+            req.user.id,
+          ],
         )
       ).rows;
       const evidence = (
@@ -227,11 +247,68 @@ incidentRouter.get("/:id", async (req, res) =>
           [i.id],
         )
       ).rows;
+      const dispatchPermission =
+        req.user.role === "ADMIN" ||
+        (req.user.role === "AUTHORITY" &&
+          req.user.permissions.includes("DISPATCH"));
+      const canCloseTeams = assignments.every(
+        (a) => terminalAssignments.includes(a.status) || a.can_act,
+      );
       return {
         ...i,
+        allowed_statuses:
+          req.user.role === "CITIZEN"
+            ? ["SUBMITTED", "NEEDS_VERIFICATION"].includes(i.status)
+              ? ["CANCELLED"]
+              : []
+            : dispatchPermission
+              ? transitions[i.status as keyof typeof transitions].filter(
+                  (s) =>
+                    !["DISPATCHED", "TEAM_EN_ROUTE", "TEAM_ON_SCENE"].includes(
+                      s,
+                    ) &&
+                    (canCloseTeams || !terminalIncidents.includes(s)) &&
+                    (s !== "RESOLVED" ||
+                      assignments.every((a) =>
+                        terminalAssignments.includes(a.status),
+                      )),
+                )
+              : [],
+        can_assign:
+          dispatchPermission &&
+          [
+            "ACKNOWLEDGED",
+            "DISPATCHED",
+            "TEAM_EN_ROUTE",
+            "TEAM_ON_SCENE",
+          ].includes(i.status),
+        can_escalate:
+          dispatchPermission && !terminalIncidents.includes(i.status),
         location: undefined,
         history,
-        assignments,
+        assignments: assignments.map((a) => ({
+          ...a,
+          can_act: undefined,
+          allowed_actions:
+            !terminalIncidents.includes(i.status) && a.can_act
+              ? assignmentActions(
+                  a.status,
+                  req.user.role,
+                  dispatchPermission,
+                ).filter(
+                  (action) =>
+                    !(
+                      ["ACCEPTED", "DISPATCHED"].includes(action) &&
+                      a.availability !== "AVAILABLE"
+                    ) &&
+                    !(
+                      action === "ACCEPTED" &&
+                      a.deadline_at &&
+                      new Date(a.deadline_at).getTime() <= Date.now()
+                    ),
+                )
+              : [],
+        })),
         evidence,
         updates,
       };
@@ -304,7 +381,7 @@ incidentRouter.post("/:id/status", async (req, res) => {
       if (req.user.role === "CITIZEN") {
         if (
           status !== "CANCELLED" ||
-          !["SUBMITTED", "NEEDS_VERIFICATION"].includes(i.status)
+          !["SUBMITTED", "NEEDS_VERIFICATION", "CANCELLED"].includes(i.status)
         )
           fail(
             403,
@@ -314,6 +391,7 @@ incidentRouter.post("/:id/status", async (req, res) => {
       } else if (!["ADMIN", "AUTHORITY"].includes(req.user.role))
         fail(403, "FORBIDDEN", "Dispatcher permission required");
       else permission(req, "DISPATCH");
+      if (i.status === status) return { id: i.id, status };
       if (["DISPATCHED", "TEAM_EN_ROUTE", "TEAM_ON_SCENE"].includes(status))
         fail(
           409,
@@ -335,23 +413,47 @@ incidentRouter.post("/:id/status", async (req, res) => {
           "OUTCOME_REQUIRED",
           "Record the outcome and any remaining needs before closing the response",
         );
-      if (
-        ["RESOLVED", "CANCELLED", "DUPLICATE", "UNABLE_TO_RESPOND"].includes(
-          status,
-        ) &&
-        (
+      if (terminalIncidents.includes(status)) {
+        const active = (
           await db.query(
-            "SELECT 1 FROM incident_assignments WHERE incident_id=$1 AND status NOT IN('COMPLETED','DECLINED','CANCELLED')",
+            "SELECT * FROM incident_assignments WHERE incident_id=$1 AND status NOT IN('COMPLETED','DECLINED','CANCELLED') ORDER BY id FOR UPDATE",
             [i.id],
           )
-        ).rowCount
-      )
-        fail(
-          409,
-          "ACTIVE_ASSIGNMENTS",
-          "Complete or cancel active assignments first",
-        );
-      await recordTransition(db, i.id, i.status, status, req.user.id, note);
+        ).rows;
+        if (
+          active.length &&
+          !["CANCELLED", "UNABLE_TO_RESPOND"].includes(status)
+        )
+          fail(
+            409,
+            "ACTIVE_ASSIGNMENTS",
+            "Complete or cancel active assignments first",
+          );
+        if (active.length && note.trim().length < 5)
+          fail(
+            400,
+            "OUTCOME_REQUIRED",
+            "Provide a cancellation reason of at least five characters",
+          );
+        // A department authority cannot withdraw another department's team.
+        for (const a of active) await teamAccess(db, req.user, a.team_id);
+        for (const a of active)
+          await cancelAssignment(db, a, req.user.id, note);
+        await closeSchedules(db, i.id);
+      }
+      await recordTransition(
+        db,
+        i.id,
+        i.status,
+        status,
+        req.user.id,
+        note ||
+          (status === "CANCELLED"
+            ? req.user.role === "CITIZEN"
+              ? "Reporter withdrew unacknowledged request"
+              : "Dispatcher cancelled incident with no active assignments"
+            : ""),
+      );
       if (status === "ACKNOWLEDGED")
         await db.query("UPDATE incidents SET owner_id=$2 WHERE id=$1", [
           i.id,
@@ -404,7 +506,7 @@ incidentRouter.get(
         return {
           items: (
             await db.query(
-              "SELECT stage,due_at,completed_at,outcome FROM escalation_executions WHERE incident_id=$1 ORDER BY stage",
+              "SELECT stage,due_at,completed_at,outcome,radius_m FROM escalation_executions WHERE incident_id=$1 ORDER BY stage",
               [i.id],
             )
           ).rows,
@@ -450,10 +552,9 @@ incidentRouter.post(
         uuid.parse(req.params.id),
         true,
       );
-      await db.query(
-        "INSERT INTO escalation_executions(incident_id,stage,due_at,force_review) SELECT $1,coalesce(max(stage)+1,0),now(),true FROM escalation_executions WHERE incident_id=$1",
-        [i.id],
-      );
+      if (terminalIncidents.includes(i.status))
+        fail(409, "CLOSED_INCIDENT", "Closed incidents cannot be escalated");
+      await scheduleReview(db, i.id);
       await audit(db, req.user.id, "MANUAL_ESCALATION", "incident", i.id);
     });
     res.json({ scheduled: true });
@@ -542,6 +643,7 @@ assignmentsRouter.post(
                 [i.id, b.teamId, req.user.id],
               )
             ).rows[0];
+            await scheduleDeadline(db, a.id, "OFFERED");
             await audit(
               db,
               req.user.id,
@@ -549,10 +651,7 @@ assignmentsRouter.post(
               "assignment",
               a.id,
             );
-            await db.query(
-              `INSERT INTO notification_jobs(incident_id,recipient_id,channel,dedupe_key,status) SELECT $1,m.user_id,'IN_APP',$2||':'||m.user_id,'AVAILABLE' FROM team_memberships m WHERE m.team_id=$3 ON CONFLICT DO NOTHING`,
-              [i.id, `assignment:${a.id}`, b.teamId],
-            );
+            await assignmentNotice(db, i.id, a.id, "OFFERED");
             return a;
           },
         ),
@@ -596,12 +695,46 @@ assignmentsRouter.post("/:id/status", async (req, res) => {
       ).rows[0];
       await teamAccess(db, req.user, a.team_id);
       const dispatcher = ["ADMIN", "AUTHORITY"].includes(req.user.role);
-      if (["DISPATCHED", "CANCELLED"].includes(b.status)) {
+      if (
+        b.status === "DISPATCHED" ||
+        (b.status === "CANCELLED" && dispatcher)
+      ) {
         if (!dispatcher)
           fail(403, "FORBIDDEN", "Dispatcher authorization required");
         permission(req, "DISPATCH");
       } else if (req.user.role !== "RESCUER")
         fail(403, "FORBIDDEN", "Assigned rescue team must perform this action");
+      if (terminalIncidents.includes(i.status))
+        fail(
+          409,
+          "CLOSED_INCIDENT",
+          "Closed incidents cannot change assignments",
+        );
+      const team = (
+        await db.query("SELECT * FROM rescue_teams WHERE id=$1 FOR UPDATE", [
+          a.team_id,
+        ])
+      ).rows[0];
+      if (a.status === b.status) return { id, status: a.status };
+      if (
+        ["ACCEPTED", "DISPATCHED"].includes(b.status) &&
+        team.availability !== "AVAILABLE"
+      )
+        fail(
+          409,
+          "TEAM_UNAVAILABLE",
+          "The team must be on duty and available before accepting or dispatching",
+        );
+      if (
+        b.status === "ACCEPTED" &&
+        (
+          await db.query(
+            "SELECT 1 FROM assignment_deadlines WHERE assignment_id=$1 AND phase='OFFERED' AND due_at<=now()",
+            [id],
+          )
+        ).rowCount
+      )
+        fail(409, "OFFER_EXPIRED", "This assignment offer has expired");
       const { assignmentTransitions } =
         await import("../../../packages/core/src/domain.js");
       if (!assignmentTransitions[a.status]?.includes(b.status))
@@ -619,6 +752,15 @@ assignmentsRouter.post("/:id/status", async (req, res) => {
         "UPDATE incident_assignments SET status=$2,outcome_note=$3,updated_at=now() WHERE id=$1",
         [id, b.status, b.note],
       );
+      await scheduleDeadline(db, id, b.status);
+      if (["ACCEPTED", "DISPATCHED"].includes(b.status))
+        await db.query("UPDATE incidents SET escalation_state=$2 WHERE id=$1", [
+          i.id,
+          b.status === "ACCEPTED"
+            ? "ACCEPTED_AWAITING_DISPATCH"
+            : "DISPATCH_CONFIRMED",
+        ]);
+      await assignmentNotice(db, i.id, id, b.status);
       await audit(db, req.user.id, "ASSIGNMENT_STATUS", "assignment", id, {
         from: a.status,
         to: b.status,
@@ -634,45 +776,8 @@ assignmentsRouter.post("/:id/status", async (req, res) => {
         canTransition(i.status, next[b.status] as (typeof statuses)[number])
       )
         await recordTransition(db, i.id, i.status, next[b.status], req.user.id);
-      if (
-        b.status === "COMPLETED" &&
-        !(
-          await db.query(
-            "SELECT 1 FROM incident_assignments WHERE incident_id=$1 AND status NOT IN('COMPLETED','DECLINED','CANCELLED')",
-            [i.id],
-          )
-        ).rowCount &&
-        i.status === "TEAM_ON_SCENE"
-      )
-        await recordTransition(
-          db,
-          i.id,
-          i.status,
-          "RESOLVED",
-          req.user.id,
-          b.note,
-        );
-      if (["DECLINED", "CANCELLED"].includes(b.status)) {
-        await db.query(
-          "INSERT INTO escalation_executions(incident_id,stage,due_at,force_review) SELECT $1,coalesce(max(stage)+1,0),now(),true FROM escalation_executions WHERE incident_id=$1",
-          [i.id],
-        );
-      }
-      if (terminalAssignments.includes(b.status)) {
-        await db.query("DELETE FROM route_cache WHERE assignment_id=$1", [id]);
-        if (
-          !(
-            await db.query(
-              "SELECT 1 FROM incident_assignments WHERE team_id=$1 AND status NOT IN('COMPLETED','DECLINED','CANCELLED')",
-              [a.team_id],
-            )
-          ).rowCount
-        )
-          await db.query(
-            "UPDATE location_sessions SET active=false,stopped_at=now() WHERE team_id=$1 AND active",
-            [a.team_id],
-          );
-      }
+      if (terminalAssignments.includes(b.status))
+        await finishAssignment(db, a, req.user.id);
       return { id, status: b.status };
     }),
   );

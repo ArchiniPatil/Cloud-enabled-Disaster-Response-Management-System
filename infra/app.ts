@@ -395,6 +395,7 @@ export class ResponseStack extends Stack {
     service.targetGroup.configureHealthCheck({
       path: "/api/v1/health/ready",
       healthyHttpCodes: "200",
+      timeout: Duration.seconds(10),
     });
     service.targetGroup.setAttribute(
       "deregistration_delay.timeout_seconds",
@@ -438,6 +439,7 @@ export class ResponseStack extends Stack {
         },
       },
     });
+    const databaseConsumers = [worker.node.defaultChild as lambda.CfnFunction];
     const emailFrom = this.node.tryGetContext("emailFrom");
     if (emailFrom) {
       if (
@@ -511,6 +513,7 @@ export class ResponseStack extends Stack {
           },
         },
       });
+      databaseConsumers.push(receipts.node.defaultChild as lambda.CfnFunction);
       db.connections.allowDefaultPortFrom(receipts);
       appDatabaseSecret.grantRead(receipts);
       sessionSecret.grantRead(receipts);
@@ -585,10 +588,15 @@ export class ResponseStack extends Stack {
               .map((n) => readFileSync(`db/migrations/${n}`))
               .join(""),
           )
+          .update(readFileSync("db/schema-contract.json"))
           .digest("hex"),
       },
     });
     migrations.node.addDependency(db);
+    for (const consumer of databaseConsumers)
+      consumer.addResourceDependency(
+        migrations.node.defaultChild as CfnResource,
+      );
     (service.service.node.defaultChild as ecs.CfnService).addResourceDependency(
       migrations.node.defaultChild as CfnResource,
     );
